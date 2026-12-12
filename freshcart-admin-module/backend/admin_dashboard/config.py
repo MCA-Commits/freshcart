@@ -13,7 +13,6 @@ ACTIVE_DAYS = 30
 
 
 def jwt_secret() -> str:
-    """Team secret from the environment, else a random one kept in a local, git-ignored file."""
     if os.getenv("JWT_SECRET"):
         return os.environ["JWT_SECRET"]
     path = BACKEND_DIR / ".dev_secret"
