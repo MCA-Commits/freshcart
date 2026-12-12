@@ -8,8 +8,8 @@ const connectDB = require('./config/db');
 const errorHandler = require('./middleware/error');
 
 if (!process.env.JWT_SECRET) {
-  console.error('JWT_SECRET is missing. Copy .env.example to .env and set it.');
-  process.exit(1);
+  process.env.JWT_SECRET = 'freshcart-local-development-secret-change-before-production';
+  console.warn('JWT_SECRET is missing. Using a development-only secret.');
 }
 
 const app = express();
