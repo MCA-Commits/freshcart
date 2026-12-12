@@ -59,10 +59,13 @@ def format_address(addr: Address) -> dict:
         "fullName": addr.full_name,
         "phone": addr.phone,
         "street": addr.street,
+        "line1": addr.street,
         "landmark": addr.landmark,
+        "line2": addr.landmark,
         "city": addr.city,
         "state": addr.state,
         "postalCode": addr.postal_code,
+        "pincode": addr.postal_code,
         "isDefault": addr.is_default,
     }
 
@@ -83,10 +86,13 @@ def format_order(order: Order) -> dict:
             "fullName": order.recipient_name,
             "phone": order.recipient_phone,
             "street": order.street,
+            "line1": order.street,
             "landmark": order.landmark,
+            "line2": order.landmark,
             "city": order.city,
             "state": order.state,
             "postalCode": order.postal_code,
+            "pincode": order.postal_code,
         },
         "pricing": {
             "subtotal": order.subtotal,
@@ -99,6 +105,7 @@ def format_order(order: Order) -> dict:
             {
                 "productId": item.product_id,
                 "name": item.product_name,
+                "productName": item.product_name,
                 "price": item.unit_price,
                 "image": item.image,
                 "unit": item.unit,
@@ -244,7 +251,6 @@ def create_order_from_checkout(
     delivery_charge = calculate_delivery_charge(subtotal)
     total = round_currency(max(0.0, subtotal + delivery_charge - discount))
 
-    # Transactional atomic stock decrement, order creation, coupon usage, and cart clearing
     try:
         for spec in order_item_specs:
             updated_rows = (

@@ -57,7 +57,7 @@ def validate_and_compute_coupon(
     if round_currency(subtotal) < min_order:
         return (
             False,
-            f"Minimum order subtotal of ₹{min_order:.2f} is required to apply {coupon.code}.",
+            f"Minimum order subtotal of ${min_order:.2f} is required to apply {coupon.code}.",
             0.0,
         )
 
@@ -141,6 +141,7 @@ def sync_and_format_cart(db: Session, cart: Cart, user_id: int) -> dict:
             {
                 "productId": item.product_id,
                 "name": current_name,
+                "productName": current_name,
                 "price": current_price,
                 "image": current_image,
                 "unit": current_unit,

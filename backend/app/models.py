@@ -24,6 +24,7 @@ class User(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(120), nullable=False)
     email = Column(String(255), nullable=False, unique=True, index=True)
+    phone = Column(String(20), nullable=False, default="")
     password_hash = Column(String(255), nullable=False)
     role = Column(String(30), nullable=False, default="customer")
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
@@ -33,14 +34,22 @@ class User(Base):
     orders = relationship("Order", back_populates="user")
 
 
+class TokenBlacklist(Base):
+    __tablename__ = "token_blacklist"
+
+    id = Column(Integer, primary_key=True, index=True)
+    jti = Column(String(64), nullable=False, unique=True, index=True)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+
+
 class Product(Base):
     __tablename__ = "products"
 
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(180), nullable=False)
-    description = Column(String(500), nullable=False, default="")
+    description = Column(String(2000), nullable=False, default="")
     price = Column(Float, nullable=False)
-    image = Column(String(500), nullable=False, default="")
+    image = Column(String(2048), nullable=False, default="")
     category = Column(String(100), nullable=False, default="General")
     unit = Column(String(60), nullable=False, default="1 unit")
     stock = Column(Integer, nullable=False, default=0)
@@ -130,7 +139,7 @@ class CartItem(Base):
     product_id = Column(Integer, ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
     product_name = Column(String(180), nullable=False)
     unit_price = Column(Float, nullable=False)
-    image = Column(String(500), nullable=False, default="")
+    image = Column(String(2048), nullable=False, default="")
     unit = Column(String(60), nullable=False, default="1 unit")
     quantity = Column(Integer, nullable=False, default=1)
 
@@ -190,7 +199,7 @@ class OrderItem(Base):
     product_id = Column(Integer, ForeignKey("products.id", ondelete="SET NULL"), nullable=True)
     product_name = Column(String(180), nullable=False)
     unit_price = Column(Float, nullable=False)
-    image = Column(String(500), nullable=False, default="")
+    image = Column(String(2048), nullable=False, default="")
     unit = Column(String(60), nullable=False, default="1 unit")
     quantity = Column(Integer, nullable=False)
     line_total = Column(Float, nullable=False)

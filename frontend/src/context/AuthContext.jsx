@@ -37,14 +37,19 @@ export function AuthProvider({ children }) {
     return data.user;
   };
 
-  const register = async (name, email, password) => {
-    const data = await integrationApi.register(name, email, password);
+  const register = async (form) => {
+    const data = await integrationApi.register(form);
     setAuthToken(data.token);
     setUser(data.user);
     return data.user;
   };
 
-  const logout = () => {
+  const logout = async () => {
+    try {
+      await integrationApi.logout();
+    } catch {
+      // Clear local session even if token already expired
+    }
     setAuthToken('');
     setUser(null);
   };

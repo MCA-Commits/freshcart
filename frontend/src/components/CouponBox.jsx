@@ -98,7 +98,7 @@ export default function CouponBox({ appliedCoupon, onApply, onRemove, disabled }
                   onClick={() => setCode(c.code)}
                   title={c.description}
                 >
-                  {c.code} (Min ₹{c.minOrderAmount})
+                  {c.code} (Min ${Number(c.minOrderAmount).toFixed(2)})
                 </button>
               ))}
             </div>

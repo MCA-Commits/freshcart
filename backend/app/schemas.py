@@ -19,11 +19,14 @@ class AddressCreateRequest(BaseModel):
     label: str = "Home"
     fullName: str
     phone: str
-    street: str
-    landmark: str = ""
+    street: Optional[str] = None
+    line1: Optional[str] = None
+    landmark: Optional[str] = ""
+    line2: Optional[str] = None
     city: str
     state: str
-    postalCode: str
+    postalCode: Optional[str] = None
+    pincode: Optional[str] = None
     isDefault: bool = False
 
 
@@ -32,10 +35,13 @@ class AddressUpdateRequest(BaseModel):
     fullName: Optional[str] = None
     phone: Optional[str] = None
     street: Optional[str] = None
+    line1: Optional[str] = None
     landmark: Optional[str] = None
+    line2: Optional[str] = None
     city: Optional[str] = None
     state: Optional[str] = None
     postalCode: Optional[str] = None
+    pincode: Optional[str] = None
     isDefault: Optional[bool] = None
 
 
@@ -49,6 +55,7 @@ class PlaceOrderRequest(BaseModel):
 class RegisterRequest(BaseModel):
     name: str
     email: str
+    phone: Optional[str] = ""
     password: str
 
 

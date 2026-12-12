@@ -55,10 +55,12 @@ export default function OrderConfirmationPage() {
               <h6>Delivery Address</h6>
               <p className="mb-1 fw-semibold">{order.deliveryAddress.fullName}</p>
               <p className="mb-1 small text-muted">
-                {order.deliveryAddress.street}
-                {order.deliveryAddress.landmark ? `, ${order.deliveryAddress.landmark}` : ''},{' '}
-                {order.deliveryAddress.city}, {order.deliveryAddress.state} -{' '}
-                {order.deliveryAddress.postalCode}
+                {order.deliveryAddress.line1 || order.deliveryAddress.street}
+                {order.deliveryAddress.line2 || order.deliveryAddress.landmark
+                  ? `, ${order.deliveryAddress.line2 || order.deliveryAddress.landmark}`
+                  : ''}
+                , {order.deliveryAddress.city}, {order.deliveryAddress.state} -{' '}
+                {order.deliveryAddress.pincode || order.deliveryAddress.postalCode}
               </p>
               <p className="small mb-0">Phone: {order.deliveryAddress.phone}</p>
             </div>
@@ -90,7 +92,7 @@ export default function OrderConfirmationPage() {
                 <span>
                   {item.name} × {item.quantity}
                 </span>
-                <span>₹{Number(item.lineTotal).toFixed(2)}</span>
+                <span>${Number(item.lineTotal).toFixed(2)}</span>
               </li>
             ))}
           </ul>
@@ -98,21 +100,21 @@ export default function OrderConfirmationPage() {
           <div className="ms-auto" style={{ maxWidth: '320px' }}>
             <div className="d-flex justify-content-between small mb-1">
               <span>Subtotal</span>
-              <span>₹{Number(order.pricing.subtotal).toFixed(2)}</span>
+              <span>${Number(order.pricing.subtotal).toFixed(2)}</span>
             </div>
             <div className="d-flex justify-content-between small mb-1">
               <span>Delivery Charges</span>
-              <span>₹{Number(order.pricing.deliveryCharge).toFixed(2)}</span>
+              <span>${Number(order.pricing.deliveryCharge).toFixed(2)}</span>
             </div>
             {order.pricing.discount > 0 && (
               <div className="d-flex justify-content-between small text-success mb-1">
                 <span>Discount ({order.pricing.couponCode})</span>
-                <span>-₹{Number(order.pricing.discount).toFixed(2)}</span>
+                <span>-${Number(order.pricing.discount).toFixed(2)}</span>
               </div>
             )}
             <div className="d-flex justify-content-between fw-bold border-top pt-2">
               <span>Total Paid / Payable</span>
-              <span>₹{Number(order.pricing.total).toFixed(2)}</span>
+              <span>${Number(order.pricing.total).toFixed(2)}</span>
             </div>
           </div>
 

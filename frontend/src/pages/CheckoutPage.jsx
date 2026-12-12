@@ -214,10 +214,10 @@ export default function CheckoutPage() {
                   <div>
                     <div className="fw-semibold">{item.name}</div>
                     <div className="small text-muted">
-                      Qty: {item.quantity} × ₹{Number(item.price).toFixed(2)}
+                      Qty: {item.quantity} × ${Number(item.price).toFixed(2)}
                     </div>
                   </div>
-                  <span className="fw-semibold">₹{Number(item.lineTotal).toFixed(2)}</span>
+                  <span className="fw-semibold">${Number(item.lineTotal).toFixed(2)}</span>
                 </li>
               ))}
             </ul>

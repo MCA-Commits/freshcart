@@ -5,11 +5,11 @@ const INITIAL_FORM = {
   label: 'Home',
   fullName: '',
   phone: '',
-  street: '',
-  landmark: '',
+  line1: '',
+  line2: '',
   city: '',
   state: '',
-  postalCode: '',
+  pincode: '',
   isDefault: false
 };
 
@@ -36,7 +36,7 @@ export default function AddressSelector({
     e.preventDefault();
     setError('');
 
-    const required = ['fullName', 'phone', 'street', 'city', 'state', 'postalCode'];
+    const required = ['fullName', 'phone', 'line1', 'city', 'state', 'pincode'];
     const missing = required.filter((field) => !String(form[field] || '').trim());
     if (missing.length > 0) {
       setError(`Please fill in required fields: ${missing.join(', ')}`);
@@ -78,36 +78,40 @@ export default function AddressSelector({
 
         {addresses.length > 0 && (
           <div className="d-flex flex-column gap-2 mb-3">
-            {addresses.map((addr) => (
-              <label
-                key={addr.id}
-                className={`border rounded p-3 d-flex align-items-start gap-2 ${
-                  selectedAddressId === addr.id ? 'border-success bg-light' : ''
-                }`}
-                style={{ cursor: 'pointer' }}
-              >
-                <input
-                  type="radio"
-                  name="selectedAddress"
-                  className="form-check-input mt-1"
-                  checked={selectedAddressId === addr.id}
-                  onChange={() => onSelectAddress(addr.id)}
-                />
-                <div className="flex-grow-1">
-                  <div className="d-flex align-items-center gap-2">
-                    <span className="fw-semibold">{addr.fullName}</span>
-                    <span className="badge bg-secondary">{addr.label}</span>
-                    {addr.isDefault && <span className="badge bg-success">Default</span>}
+            {addresses.map((addr) => {
+              const line1 = addr.line1 || addr.street;
+              const line2 = addr.line2 || addr.landmark;
+              const pincode = addr.pincode || addr.postalCode;
+              return (
+                <label
+                  key={addr.id}
+                  className={`border rounded p-3 d-flex align-items-start gap-2 ${
+                    selectedAddressId === addr.id ? 'border-success bg-light' : ''
+                  }`}
+                  style={{ cursor: 'pointer' }}
+                >
+                  <input
+                    type="radio"
+                    name="selectedAddress"
+                    className="form-check-input mt-1"
+                    checked={selectedAddressId === addr.id}
+                    onChange={() => onSelectAddress(addr.id)}
+                  />
+                  <div className="flex-grow-1">
+                    <div className="d-flex align-items-center gap-2">
+                      <span className="fw-semibold">{addr.fullName}</span>
+                      <span className="badge bg-secondary">{addr.label}</span>
+                      {addr.isDefault && <span className="badge bg-success">Default</span>}
+                    </div>
+                    <div className="small text-muted">
+                      {line1}
+                      {line2 ? `, ${line2}` : ''}, {addr.city}, {addr.state} - {pincode}
+                    </div>
+                    <div className="small">Phone: {addr.phone}</div>
                   </div>
-                  <div className="small text-muted">
-                    {addr.street}
-                    {addr.landmark ? `, ${addr.landmark}` : ''}, {addr.city}, {addr.state} -{' '}
-                    {addr.postalCode}
-                  </div>
-                  <div className="small">Phone: {addr.phone}</div>
-                </div>
-              </label>
-            ))}
+                </label>
+              );
+            })}
           </div>
         )}
 
@@ -146,6 +150,7 @@ export default function AddressSelector({
                 <input
                   type="tel"
                   name="phone"
+                  maxLength={10}
                   className="form-control form-control-sm"
                   value={form.phone}
                   onChange={handleChange}
@@ -154,23 +159,23 @@ export default function AddressSelector({
               </div>
 
               <div className="col-md-8">
-                <label className="form-label small">Street / House / Flat *</label>
+                <label className="form-label small">Address Line 1 (House / Flat / Street) *</label>
                 <input
                   type="text"
-                  name="street"
+                  name="line1"
                   className="form-control form-control-sm"
-                  value={form.street}
+                  value={form.line1}
                   onChange={handleChange}
                   required
                 />
               </div>
               <div className="col-md-4">
-                <label className="form-label small">Landmark</label>
+                <label className="form-label small">Address Line 2 / Landmark</label>
                 <input
                   type="text"
-                  name="landmark"
+                  name="line2"
                   className="form-control form-control-sm"
-                  value={form.landmark}
+                  value={form.line2}
                   onChange={handleChange}
                 />
               </div>
@@ -198,12 +203,13 @@ export default function AddressSelector({
                 />
               </div>
               <div className="col-md-4">
-                <label className="form-label small">Postal Code *</label>
+                <label className="form-label small">Pincode / Postal Code *</label>
                 <input
                   type="text"
-                  name="postalCode"
+                  name="pincode"
+                  maxLength={6}
                   className="form-control form-control-sm"
-                  value={form.postalCode}
+                  value={form.pincode}
                   onChange={handleChange}
                   required
                 />

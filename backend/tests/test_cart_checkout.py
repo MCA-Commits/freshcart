@@ -57,10 +57,20 @@ def db_session():
         db.close()
 
 
-def create_customer_and_token(client: TestClient, email="buyer@freshcart.test", name="Test Buyer"):
+def create_customer_and_token(
+    client: TestClient,
+    email="buyer@freshcart.test",
+    name="Test Buyer",
+    phone="9876543210",
+):
     res = client.post(
         "/api/auth/register",
-        json={"name": name, "email": email, "password": "Password123!"},
+        json={
+            "name": name,
+            "email": email,
+            "phone": phone,
+            "password": "FreshCart@123",
+        },
     )
     assert res.status_code == 201
     data = res.json()
@@ -70,6 +80,7 @@ def create_customer_and_token(client: TestClient, email="buyer@freshcart.test", 
 def seed_catalog_and_coupons(db):
     mango = Product(
         name="Alphonso Mangoes",
+        category="Fruits",
         price=200.0,
         image="/img/mango.png",
         unit="1 kg",
@@ -526,3 +537,58 @@ def test_cart_persistence_isolation_price_sync_and_coupon_revalidation(client, d
     db_session.refresh(milk)
     assert mango.stock == 5
     assert milk.stock == 1
+
+
+def test_auth_and_products_branch_compatibility(client, db_session):
+    # Auth branch: weak password rejected
+    weak = client.post(
+        "/api/auth/register",
+        json={
+            "name": "Aarav",
+            "email": "aarav@freshcart.test",
+            "phone": "9876543210",
+            "password": "password123",
+        },
+    )
+    assert weak.status_code == 400
+
+    _, token = create_customer_and_token(
+        client, email="aarav@freshcart.test", name="Aarav", phone="9876543210"
+    )
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Auth branch: /api/users/me & /api/users/me/addresses with line1/line2/pincode
+    me_res = client.get("/api/users/me", headers=headers)
+    assert me_res.status_code == 200
+    assert me_res.json()["user"]["phone"] == "9876543210"
+
+    addr1 = client.post(
+        "/api/users/me/addresses",
+        headers=headers,
+        json={
+            "label": "Home",
+            "fullName": "Aarav",
+            "phone": "9876543210",
+            "line1": "42 MG Road",
+            "line2": "Near Metro",
+            "city": "Bengaluru",
+            "state": "Karnataka",
+            "pincode": "560038",
+        },
+    )
+    assert addr1.status_code == 201
+    assert addr1.json()["address"]["line1"] == "42 MG Road"
+    assert addr1.json()["address"]["pincode"] == "560038"
+
+    # Products branch: productName, search, category filter
+    seed_catalog_and_coupons(db_session)
+    list_res = client.get("/api/products?q=Mangoes&category=Fruits")
+    assert list_res.status_code == 200
+    assert len(list_res.json()["products"]) == 1
+    assert list_res.json()["products"][0]["productName"] == "Alphonso Mangoes"
+
+    # Auth branch: logout blacklists current JWT
+    logout_res = client.post("/api/auth/logout", headers=headers)
+    assert logout_res.status_code == 200
+    after_logout = client.get("/api/cart", headers=headers)
+    assert after_logout.status_code == 401

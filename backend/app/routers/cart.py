@@ -253,7 +253,7 @@ def apply_coupon(
     formatted = sync_and_format_cart(db, cart, current_user.id)
     return {
         "success": True,
-        "message": f"Coupon {coupon.code} applied! You saved ₹{formatted['pricing']['discount']:.2f}.",
+        "message": f"Coupon {coupon.code} applied! You saved ${formatted['pricing']['discount']:.2f}.",
         "cart": formatted,
     }
 

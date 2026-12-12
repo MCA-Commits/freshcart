@@ -1,13 +1,14 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
 
 export function getAuthToken() {
-  return localStorage.getItem('freshcart_token') || '';
+  return localStorage.getItem('fc_token') || localStorage.getItem('freshcart_token') || '';
 }
 
 export function setAuthToken(token) {
   if (token) {
-    localStorage.setItem('freshcart_token', token);
+    localStorage.setItem('fc_token', token);
   } else {
+    localStorage.removeItem('fc_token');
     localStorage.removeItem('freshcart_token');
   }
 }
@@ -69,14 +70,18 @@ export const cartApi = {
 };
 
 export const addressApi = {
-  getAddresses: () => apiRequest('/addresses'),
+  getAddresses: () => apiRequest('/users/me/addresses'),
   createAddress: (payload) =>
-    apiRequest('/addresses', {
+    apiRequest('/users/me/addresses', {
       method: 'POST',
       body: JSON.stringify(payload)
     }),
+  setDefaultAddress: (addressId) =>
+    apiRequest(`/users/me/addresses/${addressId}/default`, {
+      method: 'PATCH'
+    }),
   deleteAddress: (addressId) =>
-    apiRequest(`/addresses/${addressId}`, {
+    apiRequest(`/users/me/addresses/${addressId}`, {
       method: 'DELETE'
     })
 };
@@ -97,13 +102,24 @@ export const integrationApi = {
       method: 'POST',
       body: JSON.stringify({ email, password })
     }),
-  register: (name, email, password) =>
+  register: (payload) =>
     apiRequest('/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ name, email, password })
+      body: JSON.stringify(payload)
     }),
-  getMe: () => apiRequest('/auth/me'),
-  getProducts: () => apiRequest('/products'),
+  logout: () =>
+    apiRequest('/auth/logout', {
+      method: 'POST'
+    }),
+  getMe: () => apiRequest('/users/me'),
+  getProducts: (params = {}) => {
+    const query = new URLSearchParams();
+    if (params.q) query.set('q', params.q);
+    if (params.category && params.category !== 'All') query.set('category', params.category);
+    if (params.sort) query.set('sort', params.sort);
+    const qs = query.toString();
+    return apiRequest(`/products${qs ? `?${qs}` : ''}`);
+  },
   getOrders: () => apiRequest('/orders'),
   getOrderById: (orderId) => apiRequest(`/orders/${orderId}`)
 };

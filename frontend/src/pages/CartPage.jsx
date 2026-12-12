@@ -138,7 +138,7 @@ export default function CartPage() {
                       <div className="col-9 col-sm-4">
                         <h6 className="mb-1">{item.name}</h6>
                         <div className="small text-muted">
-                          {item.unit} • ₹{Number(item.price).toFixed(2)} each
+                          {item.unit} • ${Number(item.price).toFixed(2)} each
                         </div>
                         {item.stockIssue && (
                           <div className="text-danger small fw-semibold mt-1">
@@ -186,7 +186,7 @@ export default function CartPage() {
 
                       <div className="col-6 col-sm-3 text-end">
                         <div className="fw-bold mb-1">
-                          ₹{Number(item.lineTotal).toFixed(2)}
+                          ${Number(item.lineTotal).toFixed(2)}
                         </div>
                         <button
                           type="button"
