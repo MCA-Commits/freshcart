@@ -1,20 +1,28 @@
-import axios from "axios";
+import { apiRequest } from '../api/client';
 
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api"
-});
-
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("freshcart_token");
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
-});
+function withQuery(params = {}) {
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      query.set(key, String(value));
+    }
+  });
+  const search = query.toString();
+  return search ? `?${search}` : '';
+}
 
 export const orderService = {
-  getMyOrders: (params) => api.get("/orders/my-orders", { params }).then(response => response.data),
-  getOrder: (id) => api.get(`/orders/${id}`).then(response => response.data),
-  trackOrder: (id) => api.get(`/orders/${id}/track`).then(response => response.data),
-  cancelOrder: (id, reason) => api.patch(`/orders/${id}/cancel`, { reason }).then(response => response.data),
+  getMyOrders: (params) => apiRequest(`/orders/my-orders${withQuery(params)}`),
+  getOrder: (id) => apiRequest(`/orders/${id}`),
+  trackOrder: (id) => apiRequest(`/orders/${id}/track`),
+  cancelOrder: (id, reason) =>
+    apiRequest(`/orders/${id}/cancel`, {
+      method: 'PATCH',
+      body: JSON.stringify({ reason })
+    }),
   updateStatus: (id, status, description) =>
-    api.patch(`/orders/${id}/status`, { status, description }).then(response => response.data)
+    apiRequest(`/orders/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, description })
+    })
 };

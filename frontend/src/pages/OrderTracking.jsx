@@ -14,7 +14,7 @@ export default function OrderTracking() {
       setError("");
       setTracking(await orderService.trackOrder(id));
     } catch (requestError) {
-      setError(requestError.response?.data?.message || "Unable to load tracking");
+      setError(requestError.message || "Unable to load tracking");
     }
   }
 

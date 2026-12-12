@@ -1,14 +1,15 @@
 from typing import Optional
+
 from pydantic import BaseModel, Field
 
 
 class AddCartItemRequest(BaseModel):
-    productId: int
-    quantity: int = Field(default=1)
+    productId: str
+    quantity: int = Field(default=1, ge=1)
 
 
 class UpdateCartQuantityRequest(BaseModel):
-    quantity: int
+    quantity: int = Field(ge=1)
 
 
 class ApplyCouponRequest(BaseModel):
@@ -40,18 +41,27 @@ class AddressUpdateRequest(BaseModel):
 
 
 class PlaceOrderRequest(BaseModel):
-    addressId: Optional[int] = None
+    addressId: Optional[str] = None
     paymentMethod: str
     upiId: Optional[str] = None
     idempotencyKey: Optional[str] = None
 
 
 class RegisterRequest(BaseModel):
-    name: str
-    email: str
-    password: str
+    name: str = Field(min_length=1, max_length=120)
+    email: str = Field(min_length=3, max_length=255)
+    password: str = Field(min_length=8)
 
 
 class LoginRequest(BaseModel):
     email: str
     password: str
+
+
+class CancelOrderRequest(BaseModel):
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class UpdateOrderStatusRequest(BaseModel):
+    status: str
+    description: Optional[str] = None

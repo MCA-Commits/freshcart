@@ -1,32 +1,34 @@
-# Shopping Cart & Checkout Module – Integration Guide
+# FreshCart API integration
 
-This module implements **Module 3 (Shopping Cart & Checkout)** using **React.js**, **Python FastAPI**, and **SQL (SQLAlchemy)**.
+The React application uses the Python FastAPI service in `app/` for the
+catalogue, authentication, addresses, cart, checkout, and customer order
+screens. MongoDB is the persistence layer, configured with `MONGO_URI` in
+`.env`.
 
-## Running Locally
+## Local setup
 
-### Backend (FastAPI + SQL)
+From `backend/`, create `.env` from `.env.example`, install dependencies, and
+start the API:
+
 ```powershell
-cd backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m app.seed
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 ```
 
-### Frontend (React + Bootstrap)
-```powershell
-cd frontend
-npm install
-npm run dev
-```
+MongoDB must be available before starting FastAPI. The API initializes
+collection indexes and seeds demo data when the products collection is empty.
+The demo customer is `customer@freshcart.local` / `Password123!`.
 
-### Automated Tests
-```powershell
-cd backend
-.\.venv\Scripts\python.exe -m pytest -v
-```
+The React/Vite dev server runs on port `5173` and proxies `/api` requests to
+FastAPI on port `8000`. Do not start the legacy Express order server for the
+customer React flow; order listing, tracking, and cancellation are implemented
+by the FastAPI `/api/orders` routes.
 
-## Merge / Integration Points
-- **Member 1 (Auth & Profile):** Replace `app/routers/integration.py` auth endpoints (`/api/auth/*`) or keep the shared `users` table and JWT `get_current_user` dependency in `app/auth.py`.
-- **Member 2 (Products):** Connect `app/models.py` `Product` table (`products`) and replace `/api/products` in `app/routers/integration.py`.
-- **Member 4 (Orders):** Connect `app/services/order_service.py` (`create_order_from_checkout`) with the `orders` / `order_items` tables and `/api/orders` endpoints.
+## Tests
+
+Tests use an isolated in-memory MongoDB mock:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+```

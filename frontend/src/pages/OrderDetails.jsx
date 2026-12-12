@@ -10,7 +10,7 @@ export default function OrderDetails() {
 
   useEffect(() => {
     orderService.getOrder(id).then(setOrder).catch(requestError =>
-      setError(requestError.response?.data?.message || "Unable to load order"));
+      setError(requestError.message || "Unable to load order"));
   }, [id]);
 
   if (error) return <div className="error-state" role="alert">{error}</div>;

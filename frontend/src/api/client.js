@@ -103,7 +103,16 @@ export const integrationApi = {
       body: JSON.stringify({ name, email, password })
     }),
   getMe: () => apiRequest('/auth/me'),
-  getProducts: () => apiRequest('/products'),
-  getOrders: () => apiRequest('/orders'),
+  getProducts: (params = {}) => {
+    const query = new URLSearchParams();
+    if (params.q) query.set('q', params.q);
+    if (params.category && params.category !== 'All') {
+      query.set('category', params.category);
+    }
+    if (params.sort) query.set('sort', params.sort);
+    const search = query.toString();
+    return apiRequest(`/products${search ? `?${search}` : ''}`);
+  },
+  getOrders: () => apiRequest('/orders/my-orders'),
   getOrderById: (orderId) => apiRequest(`/orders/${orderId}`)
 };

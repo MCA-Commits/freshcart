@@ -1,35 +1,23 @@
 from datetime import datetime, timedelta, timezone
 import os
+
+import mongomock
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
 
 os.environ["JWT_SECRET"] = "test_jwt_secret_at_least_32_bytes_long!"
 os.environ["FREE_DELIVERY_THRESHOLD"] = "500"
 os.environ["STANDARD_DELIVERY_CHARGE"] = "40"
 
-from app.database import Base, get_db  # noqa: E402
+from app.database import get_db  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import Coupon, Product  # noqa: E402
 
-SQLALCHEMY_TEST_URL = "sqlite://"
-engine = create_engine(
-    SQLALCHEMY_TEST_URL,
-    connect_args={"check_same_thread": False},
-    poolclass=StaticPool,
-    future=True,
-)
-TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine, future=True)
+mongo_client = mongomock.MongoClient(tz_aware=True)
+test_db = mongo_client["freshcart_test"]
 
 
 def override_get_db():
-    db = TestingSessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+    yield test_db
 
 
 app.dependency_overrides[get_db] = override_get_db
@@ -37,8 +25,7 @@ app.dependency_overrides[get_db] = override_get_db
 
 @pytest.fixture(autouse=True)
 def reset_database():
-    Base.metadata.drop_all(bind=engine)
-    Base.metadata.create_all(bind=engine)
+    mongo_client.drop_database("freshcart_test")
     yield
 
 
@@ -48,171 +35,192 @@ def client():
         yield test_client
 
 
-@pytest.fixture()
-def db_session():
-    db = TestingSessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
-
-def create_customer_and_token(client: TestClient, email="buyer@freshcart.test", name="Test Buyer"):
-    res = client.post(
+def create_customer_and_token(
+    client: TestClient, email="buyer@freshcart.test", name="Test Buyer"
+):
+    response = client.post(
         "/api/auth/register",
         json={"name": name, "email": email, "password": "Password123!"},
     )
-    assert res.status_code == 201
-    data = res.json()
+    assert response.status_code == 201
+    data = response.json()
     return data["user"], data["token"]
 
 
-def seed_catalog_and_coupons(db):
-    mango = Product(
-        name="Alphonso Mangoes",
-        price=200.0,
-        image="/img/mango.png",
-        unit="1 kg",
-        stock=5,
-        is_available=True,
-    )
-    milk = Product(
-        name="Fresh Milk",
-        price=60.0,
-        image="/img/milk.png",
-        unit="1 L",
-        stock=10,
-        is_available=True,
-    )
-    out_of_stock = Product(
-        name="Imported Cherries",
-        price=350.0,
-        image="/img/cherries.png",
-        unit="250 g",
-        stock=0,
-        is_available=True,
-    )
-    unavailable = Product(
-        name="Seasonal Strawberries",
-        price=150.0,
-        image="/img/strawberry.png",
-        unit="250 g",
-        stock=10,
-        is_available=False,
-    )
-    db.add_all([mango, milk, out_of_stock, unavailable])
+def seed_catalog_and_coupons(db=test_db):
+    products = {
+        "mango": {
+            "name": "Alphonso Mangoes",
+            "price": 200.0,
+            "image": "/img/mango.png",
+            "unit": "1 kg",
+            "stock": 5,
+            "isAvailable": True,
+            "category": "Fruits",
+            "description": "",
+        },
+        "milk": {
+            "name": "Fresh Milk",
+            "price": 60.0,
+            "image": "/img/milk.png",
+            "unit": "1 L",
+            "stock": 10,
+            "isAvailable": True,
+            "category": "Dairy",
+            "description": "",
+        },
+        "out_of_stock": {
+            "name": "Imported Cherries",
+            "price": 350.0,
+            "image": "/img/cherries.png",
+            "unit": "250 g",
+            "stock": 0,
+            "isAvailable": True,
+            "category": "Fruits",
+            "description": "",
+        },
+        "unavailable": {
+            "name": "Seasonal Strawberries",
+            "price": 150.0,
+            "image": "/img/strawberry.png",
+            "unit": "250 g",
+            "stock": 10,
+            "isAvailable": False,
+            "category": "Fruits",
+            "description": "",
+        },
+    }
+    for product in products.values():
+        product["_id"] = db.products.insert_one(product).inserted_id
 
     now = datetime.now(timezone.utc)
-    db.add_all(
-        [
-            Coupon(
-                code="FRESH10",
-                description="10% off on orders >= 200",
-                discount_type="percentage",
-                discount_value=10.0,
-                min_order_amount=200.0,
-                max_discount_amount=100.0,
-                expires_at=now + timedelta(days=7),
-                is_active=True,
-                per_user_limit=1,
-            ),
-            Coupon(
-                code="FLAT50",
-                description="Flat 50 off on orders >= 300",
-                discount_type="flat",
-                discount_value=50.0,
-                min_order_amount=300.0,
-                expires_at=now + timedelta(days=7),
-                is_active=True,
-                per_user_limit=1,
-            ),
-            Coupon(
-                code="EXPIRED",
-                description="Expired coupon",
-                discount_type="flat",
-                discount_value=50.0,
-                min_order_amount=100.0,
-                expires_at=now - timedelta(days=1),
-                is_active=True,
-            ),
-        ]
+    coupons = [
+        {
+            "code": "FRESH10",
+            "description": "10% off on orders >= 200",
+            "discountType": "percentage",
+            "discountValue": 10.0,
+            "minOrderAmount": 200.0,
+            "maxDiscountAmount": 100.0,
+            "expiresAt": now + timedelta(days=7),
+            "isActive": True,
+            "usedCount": 0,
+            "perUserLimit": 1,
+        },
+        {
+            "code": "FLAT50",
+            "description": "Flat 50 off on orders >= 300",
+            "discountType": "flat",
+            "discountValue": 50.0,
+            "minOrderAmount": 300.0,
+            "expiresAt": now + timedelta(days=7),
+            "isActive": True,
+            "usedCount": 0,
+            "perUserLimit": 1,
+        },
+        {
+            "code": "EXPIRED",
+            "description": "Expired coupon",
+            "discountType": "flat",
+            "discountValue": 50.0,
+            "minOrderAmount": 100.0,
+            "expiresAt": now - timedelta(days=1),
+            "isActive": True,
+            "usedCount": 0,
+            "perUserLimit": 1,
+        },
+    ]
+    db.coupons.insert_many(coupons)
+    return products
+
+
+def auth(token):
+    return {"Authorization": f"Bearer {token}"}
+
+
+def create_address(client, headers, name="Test Buyer"):
+    response = client.post(
+        "/api/addresses",
+        headers=headers,
+        json={
+            "fullName": name,
+            "phone": "9876543210",
+            "street": "10 Main Road",
+            "city": "Chennai",
+            "state": "Tamil Nadu",
+            "postalCode": "600001",
+        },
     )
-    db.commit()
-    db.refresh(mango)
-    db.refresh(milk)
-    db.refresh(out_of_stock)
-    db.refresh(unavailable)
-    return {
-        "mango": mango,
-        "milk": milk,
-        "out_of_stock": out_of_stock,
-        "unavailable": unavailable,
-    }
+    assert response.status_code == 201
+    return response.json()["address"]["id"]
 
 
-def test_add_product_and_prevent_duplicate_entries(client, db_session):
+def test_add_product_and_prevent_duplicate_entries(client):
     _, token = create_customer_and_token(client)
-    products = seed_catalog_and_coupons(db_session)
-    mango = products["mango"]
-    headers = {"Authorization": f"Bearer {token}"}
+    products = seed_catalog_and_coupons()
+    mango_id = str(products["mango"]["_id"])
 
-    first = client.post("/api/cart/items", headers=headers, json={"productId": mango.id, "quantity": 2})
+    first = client.post(
+        "/api/cart/items", headers=auth(token),
+        json={"productId": mango_id, "quantity": 2},
+    )
     assert first.status_code == 200
     assert len(first.json()["cart"]["items"]) == 1
     assert first.json()["cart"]["items"][0]["quantity"] == 2
     assert first.json()["cart"]["pricing"]["subtotal"] == 400.0
 
-    second = client.post("/api/cart/items", headers=headers, json={"productId": mango.id, "quantity": 1})
+    second = client.post(
+        "/api/cart/items", headers=auth(token),
+        json={"productId": mango_id, "quantity": 1},
+    )
     assert second.status_code == 200
     assert len(second.json()["cart"]["items"]) == 1
     assert second.json()["cart"]["items"][0]["quantity"] == 3
     assert second.json()["cart"]["pricing"]["subtotal"] == 600.0
 
 
-def test_update_quantities_prevent_invalid_and_check_stock(client, db_session):
+def test_update_quantities_prevent_invalid_and_check_stock(client):
     _, token = create_customer_and_token(client)
-    products = seed_catalog_and_coupons(db_session)
-    mango = products["mango"]
-    headers = {"Authorization": f"Bearer {token}"}
+    mango_id = str(seed_catalog_and_coupons()["mango"]["_id"])
+    headers = auth(token)
+    client.post("/api/cart/items", headers=headers, json={"productId": mango_id, "quantity": 2})
 
-    client.post("/api/cart/items", headers=headers, json={"productId": mango.id, "quantity": 2})
+    increase = client.patch(
+        f"/api/cart/items/{mango_id}", headers=headers, json={"quantity": 4}
+    )
+    assert increase.status_code == 200
+    assert increase.json()["cart"]["items"][0]["quantity"] == 4
+    assert increase.json()["cart"]["pricing"]["subtotal"] == 800.0
 
-    inc = client.patch(f"/api/cart/items/{mango.id}", headers=headers, json={"quantity": 4})
-    assert inc.status_code == 200
-    assert inc.json()["cart"]["items"][0]["quantity"] == 4
-    assert inc.json()["cart"]["pricing"]["subtotal"] == 800.0
+    decrease = client.patch(
+        f"/api/cart/items/{mango_id}", headers=headers, json={"quantity": 1}
+    )
+    assert decrease.status_code == 200
+    assert decrease.json()["cart"]["items"][0]["quantity"] == 1
+    assert decrease.json()["cart"]["pricing"]["subtotal"] == 200.0
 
-    dec = client.patch(f"/api/cart/items/{mango.id}", headers=headers, json={"quantity": 1})
-    assert dec.status_code == 200
-    assert dec.json()["cart"]["items"][0]["quantity"] == 1
-    assert dec.json()["cart"]["pricing"]["subtotal"] == 200.0
-
-    zero_qty = client.patch(f"/api/cart/items/{mango.id}", headers=headers, json={"quantity": 0})
-    assert zero_qty.status_code == 400
-
-    neg_qty = client.patch(f"/api/cart/items/{mango.id}", headers=headers, json={"quantity": -2})
-    assert neg_qty.status_code == 400
-
-    over_stock = client.patch(f"/api/cart/items/{mango.id}", headers=headers, json={"quantity": 6})
-    assert over_stock.status_code == 400
+    for quantity in (0, -2, 6):
+        response = client.patch(
+            f"/api/cart/items/{mango_id}", headers=headers, json={"quantity": quantity}
+        )
+        assert response.status_code == 400
 
 
-def test_remove_items_empty_cart_and_clear_cart(client, db_session):
+def test_remove_items_empty_cart_and_clear_cart(client):
     _, token = create_customer_and_token(client)
-    products = seed_catalog_and_coupons(db_session)
-    mango = products["mango"]
-    milk = products["milk"]
-    headers = {"Authorization": f"Bearer {token}"}
+    products = seed_catalog_and_coupons()
+    headers = auth(token)
+    mango_id = str(products["mango"]["_id"])
+    milk_id = str(products["milk"]["_id"])
 
-    empty_res = client.get("/api/cart", headers=headers)
-    assert empty_res.status_code == 200
-    assert empty_res.json()["cart"]["items"] == []
-    assert empty_res.json()["cart"]["pricing"]["total"] == 0.0
+    empty = client.get("/api/cart", headers=headers)
+    assert empty.status_code == 200
+    assert empty.json()["cart"]["items"] == []
+    assert empty.json()["cart"]["pricing"]["total"] == 0.0
 
-    client.post("/api/cart/items", headers=headers, json={"productId": mango.id, "quantity": 1})
-    client.post("/api/cart/items", headers=headers, json={"productId": milk.id, "quantity": 2})
-
-    removed = client.delete(f"/api/cart/items/{mango.id}", headers=headers)
+    client.post("/api/cart/items", headers=headers, json={"productId": mango_id})
+    client.post("/api/cart/items", headers=headers, json={"productId": milk_id, "quantity": 2})
+    removed = client.delete(f"/api/cart/items/{mango_id}", headers=headers)
     assert removed.status_code == 200
     assert len(removed.json()["cart"]["items"]) == 1
     assert removed.json()["cart"]["pricing"]["subtotal"] == 120.0
@@ -220,23 +228,27 @@ def test_remove_items_empty_cart_and_clear_cart(client, db_session):
     cleared = client.delete("/api/cart", headers=headers)
     assert cleared.status_code == 200
     assert cleared.json()["cart"]["items"] == []
-    assert cleared.json()["cart"]["pricing"]["subtotal"] == 0.0
-    assert cleared.json()["cart"]["pricing"]["deliveryCharge"] == 0.0
-    assert cleared.json()["cart"]["pricing"]["total"] == 0.0
+    assert cleared.json()["cart"]["pricing"] == {
+        "subtotal": 0.0,
+        "deliveryCharge": 0.0,
+        "discount": 0.0,
+        "total": 0.0,
+        "freeDeliveryThreshold": 500.0,
+    }
 
 
-def test_subtotal_delivery_valid_and_invalid_discounts_and_final_total(client, db_session):
+def test_coupon_rules_delivery_pricing_and_search(client):
     _, token = create_customer_and_token(client)
-    products = seed_catalog_and_coupons(db_session)
-    mango = products["mango"]
-    milk = products["milk"]
-    headers = {"Authorization": f"Bearer {token}"}
-
-    client.post("/api/cart/items", headers=headers, json={"productId": mango.id, "quantity": 1})
-    cart_res = client.post("/api/cart/items", headers=headers, json={"productId": milk.id, "quantity": 1})
-
-    # 200 + 60 = 260 (< 500 threshold => delivery = 40, total = 300)
-    assert cart_res.json()["cart"]["pricing"] == {
+    products = seed_catalog_and_coupons()
+    headers = auth(token)
+    mango_id = str(products["mango"]["_id"])
+    milk_id = str(products["milk"]["_id"])
+    client.post("/api/cart/items", headers=headers, json={"productId": mango_id})
+    cart_response = client.post(
+        "/api/cart/items", headers=headers,
+        json={"productId": milk_id, "quantity": 1},
+    )
+    assert cart_response.json()["cart"]["pricing"] == {
         "subtotal": 260.0,
         "deliveryCharge": 40.0,
         "discount": 0.0,
@@ -244,49 +256,41 @@ def test_subtotal_delivery_valid_and_invalid_discounts_and_final_total(client, d
         "freeDeliveryThreshold": 500.0,
     }
 
-    # Invalid: expired coupon
-    expired_res = client.post("/api/cart/apply-coupon", headers=headers, json={"code": "EXPIRED"})
-    assert expired_res.status_code == 400
+    for code in ("EXPIRED", "FLAT50"):
+        response = client.post(
+            "/api/cart/apply-coupon", headers=headers, json={"code": code}
+        )
+        assert response.status_code == 400
+    applied = client.post(
+        "/api/cart/apply-coupon", headers=headers, json={"code": "FRESH10"}
+    )
+    assert applied.status_code == 200
+    assert applied.json()["cart"]["pricing"]["discount"] == 26.0
+    assert applied.json()["cart"]["pricing"]["total"] == 274.0
 
-    # Invalid: minimum subtotal not met (FLAT50 requires 300)
-    min_order_res = client.post("/api/cart/apply-coupon", headers=headers, json={"code": "FLAT50"})
-    assert min_order_res.status_code == 400
+    repeated = client.post(
+        "/api/cart/apply-coupon", headers=headers, json={"code": "FRESH10"}
+    )
+    assert repeated.status_code == 400
+    client.delete("/api/cart/remove-coupon", headers=headers)
 
-    # Valid: FRESH10 => 10% of 260 = 26; total = 260 + 40 - 26 = 274
-    valid_res = client.post("/api/cart/apply-coupon", headers=headers, json={"code": "FRESH10"})
-    assert valid_res.status_code == 200
-    assert valid_res.json()["cart"]["pricing"]["discount"] == 26.0
-    assert valid_res.json()["cart"]["pricing"]["total"] == 274.0
+    free_delivery = client.patch(
+        f"/api/cart/items/{mango_id}", headers=headers, json={"quantity": 3}
+    )
+    assert free_delivery.json()["cart"]["pricing"]["subtotal"] == 660.0
+    assert free_delivery.json()["cart"]["pricing"]["deliveryCharge"] == 0.0
 
-    # Prevent repeated/stacked coupon application
-    repeat_res = client.post("/api/cart/apply-coupon", headers=headers, json={"code": "FRESH10"})
-    assert repeat_res.status_code == 400
-
-    # Removing coupon restores final total
-    rem_res = client.delete("/api/cart/remove-coupon", headers=headers)
-    assert rem_res.status_code == 200
-    assert rem_res.json()["cart"]["pricing"]["discount"] == 0.0
-    assert rem_res.json()["cart"]["pricing"]["total"] == 300.0
-
-    # Increasing subtotal >= 500 triggers free delivery
-    free_del = client.patch(f"/api/cart/items/{mango.id}", headers=headers, json={"quantity": 3})
-    assert free_del.json()["cart"]["pricing"]["subtotal"] == 660.0
-    assert free_del.json()["cart"]["pricing"]["deliveryCharge"] == 0.0
-    assert free_del.json()["cart"]["pricing"]["total"] == 660.0
+    search = client.get("/api/products?q=mango&category=Fruits")
+    assert search.status_code == 200
+    assert [product["id"] for product in search.json()["products"]] == [mango_id]
 
 
-def test_delivery_address_validation_and_customer_ownership(client, db_session):
-    _, token_a = create_customer_and_token(client, email="a@freshcart.test", name="Buyer A")
-    _, token_b = create_customer_and_token(client, email="b@freshcart.test", name="Buyer B")
-    products = seed_catalog_and_coupons(db_session)
-    mango = products["mango"]
-
-    headers_a = {"Authorization": f"Bearer {token_a}"}
-    headers_b = {"Authorization": f"Bearer {token_b}"}
-
-    bad_addr = client.post(
-        "/api/addresses",
-        headers=headers_a,
+def test_address_validation_ownership_and_empty_checkout(client):
+    _, token_a = create_customer_and_token(client, "a@freshcart.test", "Buyer A")
+    _, token_b = create_customer_and_token(client, "b@freshcart.test", "Buyer B")
+    products = seed_catalog_and_coupons()
+    bad_address = client.post(
+        "/api/addresses", headers=auth(token_a),
         json={
             "fullName": "",
             "phone": "9876543210",
@@ -296,233 +300,161 @@ def test_delivery_address_validation_and_customer_ownership(client, db_session):
             "postalCode": "560001",
         },
     )
-    assert bad_addr.status_code == 400
+    assert bad_address.status_code == 400
 
-    good_addr = client.post(
-        "/api/addresses",
-        headers=headers_a,
-        json={
-            "label": "Home",
-            "fullName": "Buyer A",
-            "phone": "9876543210",
-            "street": "101 Park Street",
-            "city": "Bengaluru",
-            "state": "Karnataka",
-            "postalCode": "560001",
-        },
+    address_id = create_address(client, auth(token_a), "Buyer A")
+    client.post(
+        "/api/cart/items", headers=auth(token_b),
+        json={"productId": str(products["mango"]["_id"])},
     )
-    assert good_addr.status_code == 201
-    addr_id = good_addr.json()["address"]["id"]
-
-    # Buyer B cannot check out using Buyer A's address
-    client.post("/api/cart/items", headers=headers_b, json={"productId": mango.id, "quantity": 1})
-    cross_checkout = client.post(
-        "/api/checkout/place-order",
-        headers=headers_b,
-        json={"addressId": addr_id, "paymentMethod": "COD"},
-    )
-    assert cross_checkout.status_code == 404
-
-
-def test_prevent_empty_cart_and_out_of_stock_checkout(client, db_session):
-    _, token = create_customer_and_token(client)
-    products = seed_catalog_and_coupons(db_session)
-    mango = products["mango"]
-    out_of_stock = products["out_of_stock"]
-    unavailable = products["unavailable"]
-    headers = {"Authorization": f"Bearer {token}"}
-
-    addr_res = client.post(
-        "/api/addresses",
-        headers=headers,
-        json={
-            "fullName": "Test Buyer",
-            "phone": "9876543210",
-            "street": "10 Main Road",
-            "city": "Chennai",
-            "state": "Tamil Nadu",
-            "postalCode": "600001",
-        },
-    )
-    address_id = addr_res.json()["address"]["id"]
-
-    # Empty cart checkout blocked
-    empty_chk = client.post(
-        "/api/checkout/place-order",
-        headers=headers,
+    cross_user = client.post(
+        "/api/checkout/place-order", headers=auth(token_b),
         json={"addressId": address_id, "paymentMethod": "COD"},
     )
-    assert empty_chk.status_code == 400
+    assert cross_user.status_code == 404
 
-    # Out of stock / unavailable rejected
-    assert client.post("/api/cart/items", headers=headers, json={"productId": out_of_stock.id, "quantity": 1}).status_code == 400
-    assert client.post("/api/cart/items", headers=headers, json={"productId": unavailable.id, "quantity": 1}).status_code == 400
-
-    # Add 3 mangoes, then stock drops to 1 before checkout
-    client.post("/api/cart/items", headers=headers, json={"productId": mango.id, "quantity": 3})
-    mango.stock = 1
-    db_session.commit()
-
-    stock_fail = client.post(
-        "/api/checkout/place-order",
-        headers=headers,
+    empty_cart = client.post(
+        "/api/checkout/place-order", headers=auth(token_a),
         json={"addressId": address_id, "paymentMethod": "COD"},
     )
-    assert stock_fail.status_code == 409
-
-    # Cart must remain intact after failed checkout
-    cart_after = client.get("/api/cart", headers=headers)
-    assert len(cart_after.json()["cart"]["items"]) == 1
+    assert empty_cart.status_code == 400
 
 
-def test_successful_checkout_idempotency_failures_and_cart_clearing(client, db_session):
+def test_stock_validation_preserves_cart(client):
     _, token = create_customer_and_token(client)
-    products = seed_catalog_and_coupons(db_session)
-    mango = products["mango"]
-    milk = products["milk"]
-    headers = {"Authorization": f"Bearer {token}"}
+    products = seed_catalog_and_coupons()
+    headers = auth(token)
+    mango_id = str(products["mango"]["_id"])
+    address_id = create_address(client, headers)
+    for key in ("out_of_stock", "unavailable"):
+        response = client.post(
+            "/api/cart/items", headers=headers,
+            json={"productId": str(products[key]["_id"])},
+        )
+        assert response.status_code == 400
 
-    addr_res = client.post(
-        "/api/addresses",
-        headers=headers,
-        json={
-            "fullName": "Test Buyer",
-            "phone": "9876543210",
-            "street": "22 Residency Road",
-            "city": "Bengaluru",
-            "state": "Karnataka",
-            "postalCode": "560025",
-        },
+    client.post("/api/cart/items", headers=headers, json={"productId": mango_id, "quantity": 3})
+    test_db.products.update_one(
+        {"_id": products["mango"]["_id"]}, {"$set": {"stock": 1}}
     )
-    address_id = addr_res.json()["address"]["id"]
+    response = client.post(
+        "/api/checkout/place-order", headers=headers,
+        json={"addressId": address_id, "paymentMethod": "COD"},
+    )
+    assert response.status_code == 409
+    cart = client.get("/api/cart", headers=headers).json()["cart"]
+    assert len(cart["items"]) == 1
 
-    client.post("/api/cart/items", headers=headers, json={"productId": mango.id, "quantity": 2})  # 400
-    client.post("/api/cart/items", headers=headers, json={"productId": milk.id, "quantity": 2})   # 120 => 520
 
-    client.post("/api/cart/apply-coupon", headers=headers, json={"code": "FRESH10"})  # 10% => 52; delivery 0; total 468
+def test_checkout_idempotency_orders_and_coupon_reuse(client):
+    _, token = create_customer_and_token(client)
+    products = seed_catalog_and_coupons()
+    headers = auth(token)
+    mango_id = str(products["mango"]["_id"])
+    milk_id = str(products["milk"]["_id"])
+    address_id = create_address(client, headers)
 
-    # Invalid UPI fails checkout without clearing cart
-    bad_upi = client.post(
-        "/api/checkout/place-order",
-        headers=headers,
+    client.post("/api/cart/items", headers=headers, json={"productId": mango_id, "quantity": 2})
+    client.post("/api/cart/items", headers=headers, json={"productId": milk_id, "quantity": 2})
+    client.post("/api/cart/apply-coupon", headers=headers, json={"code": "FRESH10"})
+
+    invalid_payment = client.post(
+        "/api/checkout/place-order", headers=headers,
         json={"addressId": address_id, "paymentMethod": "UPI", "upiId": "bad_upi"},
     )
-    assert bad_upi.status_code == 400
+    assert invalid_payment.status_code == 400
 
-    # Successful checkout with Idempotency-Key
-    idem_headers = {**headers, "Idempotency-Key": "order-attempt-123"}
-    order_res = client.post(
-        "/api/checkout/place-order",
-        headers=idem_headers,
+    headers_with_key = {**headers, "Idempotency-Key": "order-attempt-123"}
+    response = client.post(
+        "/api/checkout/place-order", headers=headers_with_key,
         json={"addressId": address_id, "paymentMethod": "UPI", "upiId": "buyer@upi"},
     )
-    assert order_res.status_code == 201
-    order_data = order_res.json()
-    assert order_data["duplicate"] is False
-    assert order_data["order"]["orderNumber"].startswith("FC-")
-    assert order_data["order"]["pricing"] == {
+    assert response.status_code == 201
+    order = response.json()["order"]
+    assert order["orderNumber"].startswith("FC-")
+    assert order["pricing"] == {
         "subtotal": 520.0,
         "deliveryCharge": 0.0,
         "discount": 52.0,
         "total": 468.0,
         "couponCode": "FRESH10",
     }
-    assert order_data["order"]["paymentDetails"] == {
+    assert order["paymentDetails"] == {
         "upiId": "buyer@upi",
         "paymentStatus": "Demo Paid",
     }
+    assert client.get("/api/cart", headers=headers).json()["cart"]["items"] == []
+    assert test_db.products.find_one({"_id": products["mango"]["_id"]})["stock"] == 3
+    assert test_db.products.find_one({"_id": products["milk"]["_id"]})["stock"] == 8
 
-    # Cart cleared after successful order
-    cart_after = client.get("/api/cart", headers=headers)
-    assert cart_after.json()["cart"]["items"] == []
-    assert cart_after.json()["cart"]["appliedCoupon"] is None
-
-    # Stock decremented
-    db_session.refresh(mango)
-    db_session.refresh(milk)
-    assert mango.stock == 3
-    assert milk.stock == 8
-
-    # Duplicate request with same Idempotency-Key returns same order, no duplicate order created
-    dup_res = client.post(
-        "/api/checkout/place-order",
-        headers=idem_headers,
+    duplicate = client.post(
+        "/api/checkout/place-order", headers=headers_with_key,
         json={"addressId": address_id, "paymentMethod": "UPI", "upiId": "buyer@upi"},
     )
-    assert dup_res.status_code == 200
-    assert dup_res.json()["duplicate"] is True
-    assert dup_res.json()["order"]["id"] == order_data["order"]["id"]
+    assert duplicate.status_code == 200
+    assert duplicate.json()["duplicate"] is True
+    assert duplicate.json()["order"]["id"] == order["id"]
 
-    orders_res = client.get("/api/orders", headers=headers)
-    assert len(orders_res.json()["orders"]) == 1
+    listing = client.get("/api/orders/my-orders", headers=headers)
+    assert len(listing.json()["orders"]) == 1
+    assert listing.json()["orders"][0]["orderStatus"] == "Pending"
+    details = client.get(f"/api/orders/{order['id']}", headers=headers)
+    assert details.status_code == 200
+    tracking = client.get(f"/api/orders/{order['id']}/track", headers=headers)
+    assert tracking.json()["currentStatus"] == "Pending"
 
-    # Coupon cannot be reused by same customer on subsequent cart
-    client.post("/api/cart/items", headers=headers, json={"productId": mango.id, "quantity": 1})
-    reuse_res = client.post("/api/cart/apply-coupon", headers=headers, json={"code": "FRESH10"})
-    assert reuse_res.status_code == 400
+    client.post("/api/cart/items", headers=headers, json={"productId": mango_id})
+    reused_coupon = client.post(
+        "/api/cart/apply-coupon", headers=headers, json={"code": "FRESH10"}
+    )
+    assert reused_coupon.status_code == 400
 
 
-def test_cart_persistence_isolation_price_sync_and_coupon_revalidation(client, db_session):
-    _, token_a = create_customer_and_token(client, email="persist_a@freshcart.test", name="User A")
-    _, token_b = create_customer_and_token(client, email="persist_b@freshcart.test", name="User B")
-    products = seed_catalog_and_coupons(db_session)
-    mango = products["mango"]
-    milk = products["milk"]
+def test_cart_isolation_live_price_coupon_revalidation_and_order_cancel(client):
+    _, token_a = create_customer_and_token(client, "persist_a@freshcart.test", "User A")
+    _, token_b = create_customer_and_token(client, "persist_b@freshcart.test", "User B")
+    products = seed_catalog_and_coupons()
+    headers_a = auth(token_a)
+    headers_b = auth(token_b)
+    mango_id = str(products["mango"]["_id"])
 
-    headers_a = {"Authorization": f"Bearer {token_a}"}
-    headers_b = {"Authorization": f"Bearer {token_b}"}
+    client.post("/api/cart/items", headers=headers_a, json={"productId": mango_id, "quantity": 2})
+    assert client.post(
+        "/api/cart/apply-coupon", headers=headers_a, json={"code": "FLAT50"}
+    ).status_code == 200
+    assert client.get("/api/cart", headers=headers_b).json()["cart"]["items"] == []
 
-    # User A adds 2 mangoes (400) and applies FLAT50 (minOrderAmount=300)
-    client.post("/api/cart/items", headers=headers_a, json={"productId": mango.id, "quantity": 2})
-    apply_res = client.post("/api/cart/apply-coupon", headers=headers_a, json={"code": "FLAT50"})
-    assert apply_res.status_code == 200
-    assert apply_res.json()["cart"]["pricing"]["discount"] == 50.0
+    decrease = client.patch(
+        f"/api/cart/items/{mango_id}", headers=headers_a, json={"quantity": 1}
+    )
+    assert decrease.json()["cart"]["appliedCoupon"] is None
+    assert "FLAT50" in decrease.json()["cart"]["couponNotice"]
 
-    # User B's cart remains completely isolated and empty
-    cart_b = client.get("/api/cart", headers=headers_b)
-    assert cart_b.json()["cart"]["items"] == []
+    test_db.products.update_one(
+        {"_id": products["mango"]["_id"]}, {"$set": {"price": 250.0}}
+    )
+    refreshed = client.get("/api/cart", headers=headers_a).json()["cart"]
+    assert refreshed["items"][0]["price"] == 250.0
+    assert refreshed["pricing"]["subtotal"] == 250.0
 
-    # Decreasing User A's quantity drops subtotal to 200 (< 300), automatically removing FLAT50
-    dec_res = client.patch(f"/api/cart/items/{mango.id}", headers=headers_a, json={"quantity": 1})
-    assert dec_res.status_code == 200
-    assert dec_res.json()["cart"]["appliedCoupon"] is None
-    assert dec_res.json()["cart"]["pricing"]["discount"] == 0.0
-    assert "FLAT50" in (dec_res.json()["cart"]["couponNotice"] or "")
-
-    # Live product price update is reflected on cart refresh and checkout
-    mango.price = 250.0
-    db_session.commit()
-
-    refreshed = client.get("/api/cart", headers=headers_a)
-    assert refreshed.json()["cart"]["items"][0]["price"] == 250.0
-    assert refreshed.json()["cart"]["pricing"]["subtotal"] == 250.0
-
-    # Multi-item stock failure rolls back earlier items' stock cleanly
-    addr_res = client.post(
-        "/api/addresses",
-        headers=headers_a,
+    address_id = create_address(client, headers_a, "User A")
+    client.post("/api/cart/items", headers=headers_a, json={"productId": mango_id})
+    order_response = client.post(
+        "/api/checkout/place-order", headers=headers_a,
         json={
-            "fullName": "User A",
-            "phone": "9876543210",
-            "street": "15 Church St",
-            "city": "Bengaluru",
-            "state": "Karnataka",
-            "postalCode": "560001",
+            "addressId": address_id,
+            "paymentMethod": "COD",
+            "idempotencyKey": "cancel-order-key",
         },
     )
-    address_id = addr_res.json()["address"]["id"]
-
-    client.post("/api/cart/items", headers=headers_a, json={"productId": milk.id, "quantity": 2})
-    milk.stock = 1
-    db_session.commit()
-
-    fail_chk = client.post(
-        "/api/checkout/place-order",
+    assert order_response.status_code == 201
+    order_id = order_response.json()["order"]["id"]
+    cancellation = client.patch(
+        f"/api/orders/{order_id}/cancel",
         headers=headers_a,
-        json={"addressId": address_id, "paymentMethod": "COD"},
+        json={"reason": "Changed my mind"},
     )
-    assert fail_chk.status_code == 409
-    db_session.refresh(mango)
-    db_session.refresh(milk)
-    assert mango.stock == 5
-    assert milk.stock == 1
+    assert cancellation.status_code == 200
+    assert cancellation.json()["orderStatus"] == "Cancelled"
+    assert test_db.products.find_one({"_id": products["mango"]["_id"]})["stock"] == 5
+

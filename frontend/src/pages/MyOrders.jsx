@@ -25,7 +25,7 @@ export default function MyOrders() {
       });
       setOrders(data.orders);
     } catch (requestError) {
-      setError(requestError.response?.data?.message || "Unable to load orders");
+      setError(requestError.message || "Unable to load orders");
     } finally {
       setLoading(false);
     }
