@@ -3,3 +3,16 @@ dist/
 .env
 __pycache__/
 venv/
+.env
+dist/
+build/
+coverage/
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.db
+*.sqlite
+*.sqlite3
