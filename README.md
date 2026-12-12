@@ -227,3 +227,7 @@ branch. Modules are integrated after review and approval to deliver one
 complete online grocery delivery application.
 📄 License
 This project is developed for academic and educational purposes.
+
+## Product Catalogue & Search module
+
+The independently runnable MERN implementation for the Product Catalogue & Search module is in `backend/` and `frontend/`. It includes product browsing, details, categories, combined search and filters, sorting, and sample MongoDB data. Setup instructions and API documentation are in [PRODUCT_CATALOGUE.md](./PRODUCT_CATALOGUE.md). This module is isolated and does not change the overall application architecture described above.
