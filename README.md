@@ -1,229 +1,77 @@
-🛒 FreshCart -- Online Grocery Delivery System
-FreshCart is a full-stack online grocery delivery application designed
-to make everyday grocery shopping convenient. Customers can browse and
-search for grocery products, manage shopping carts, place orders, and
-track deliveries. Administrators manage products, inventory, customers,
-and orders.
+# 🥬 FreshCart – User Authentication & Profile Module
 
-The project uses a six-member modular development approach. Each member
-develops an assigned module on an individual Git feature branch.
-🎯 Project Objectives
-- Provide a convenient online grocery shopping experience.
-- Support customer registration, login, and profile management.
-- Display grocery products with prices, images, and categories.
-- Provide product search, filtering, and sorting.
-- Enable cart management and checkout.
-- Support order history, delivery tracking, and delivery updates.
-- Provide administrative tools for customer, product, and inventory
-  management.
-- Support modular development and integration.
-🛠️ Technology Stack
-  Layer                Technology
-  Frontend             React.js
-Backend              Python FastAPI
-Database             SQL
-API Architecture     REST API
-Version Control      Git
-Repository Hosting   GitHub
-IDE                  Antigravity IDE / Visual Studio Code
-The team allocation guidelines do not identify the specific SQL
-database engine. Confirm the database product and version with the
-team.
+MERN stack + a Python (Flask) validation microservice.
 
-👥 Team Members and Module Allocation
-Module 1 -- User Authentication & Profile
-Member 1: Kaviya Manjari
-- User registration and login
-- Logout functionality
-- JWT authentication
-- User profile management
-- Address management
-- Password management
-Branch: feature/user-auth-profile
-Module 2 -- Product Catalogue & Search
-Member 2: Dhivyashree M
-- Product listing and display
-- Product details page
-- Customer-facing category display
-- Product search functionality
-- Filters and sorting
-- Product images
-Branch: feature/product-catalogue-search
-Module 3 -- Shopping Cart & Checkout
-Member 3: Abinithi
-- Add and remove products from the cart
-- Update product quantities
-- Cart management
-- Total price calculation
-- Discount calculation
-- Checkout process
-- Delivery address selection
-Branch: feature/cart-checkout
-Module 4 -- Order & Delivery Management
-Member 4: Keerthana
-- Order creation integration
-- Order history
-- Order details
-- Order status management
-- Delivery tracking
-- Delivery updates
-Branch: feature/order-delivery
-Module 5 -- Admin Dashboard & Customer Management
-Member 5: Divyaashree
-- Admin dashboard UI
-- Total customers and orders overview
-- Sales analytics and charts
-- Customer list and details
-- Customer monitoring
-- Daily, weekly, and monthly reports
-Branch: feature/admin-dashboard
-Module 6 -- Inventory & Product Administration
-Member 6: Anuciya
-- Admin-side product CRUD
-- Add, edit, and delete products
-- Stock quantity management
-- Stock availability updates
-- Low-stock alerts
-- Product expiry tracking
-- Stock history
-- Admin-side category management
-Branch: feature/inventory-management
-🧩 Application Modules
-  Module                              Main responsibility
-  User Authentication & Profile       Registration, login, profile,
-password, and address management
+| Part | Tech | Port |
+|------|------|------|
+| `client/` | React 18 + Vite + React Router + Axios | 5173 |
+| `server/` | Node, Express, MongoDB (Mongoose), JWT, bcrypt | 5000 |
+| `validation-service/` | Python Flask – password strength & address validation | 8000 |
 
-  Product Catalogue & Search          Product display, categories,
-search, filtering, and sorting
+## Features
+- Registration & login (bcrypt-hashed passwords, JWT)
+- Logout (token is blacklisted server-side until it expires)
+- Protected routes on the API (`Authorization: Bearer <token>`) and in React
+- Profile view/edit (name, mobile; email is read-only)
+- Address book: add, edit, delete, set default (pincode/mobile validated by Python)
+- Password management: change password, forgot / reset password, live strength meter (Python)
 
-  Shopping Cart & Checkout            Cart operations, quantity updates,
-price and discount calculations,
-address selection, and checkout
+## Run it (3 terminals, MongoDB must be running locally)
 
-  Order & Delivery Management         Order integration, order history,
-order status, and delivery updates
+```bash
+# 1. Python service
+cd validation-service
+python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+python app.py
 
-  Admin Dashboard & Customer          Dashboard overview, customer
-Management                          management, and sales reports
-Inventory & Product Administration  Product administration, stock
-management, expiry tracking, and
-categories
-🏗️ Project Architecture
-The application is organized into three logical layers:
-1. Presentation layer: React.js provides the customer-facing and
-   administrative interfaces.
-2. Application layer: Python FastAPI handles application logic and
-   REST API requests.
-3. Database layer: SQL stores and manages application data.
-Customer / Administrator
-          |
-          v
-    React.js Frontend
-          |
-          v
-      FastAPI REST API
-          |
-          v
-        SQL Database
-Modules should reuse existing components and APIs rather than
-implementing duplicate functionality.
-🌿 GitHub Collaboration Workflow
-Each team member works only on their assigned feature branch in the
-existing FreshCart repository.
-Branch naming convention
-  Member     Branch
-  Member 1   feature/user-auth-profile
-Member 2   feature/product-catalogue-search
-Member 3   feature/cart-checkout
-Member 4   feature/order-delivery
-Member 5   feature/admin-dashboard
-Member 6   feature/inventory-management
-Create and publish a branch
-Start from the latest main branch:
-git checkout main
-git pull origin main
-Create your assigned branch:
-git checkout -b feature/your-module-name
-Publish it to GitHub:
-git push -u origin feature/your-module-name
-Check the active branch:
-git branch
-The asterisk (*) identifies the currently active branch.
-Commit and push changes
-git add .
-git commit -m "Describe the implemented functionality"
-git push
-🎨 UI Design and Page Format
-The common page design, UI format, layout, colours, and navigation will
-be finalized and shared with all team members.
+# 2. API
+cd server
+npm install
+# .env already created from .env.example – change JWT_SECRET
+npm run dev
 
-Until the common UI format is finalized:
-- Do not independently change the overall application layout.
-- Do not independently finalize or alter the shared theme, colours, or
-  navigation.
-- Keep module code organized and ready for integration.
-- Reuse existing components wherever possible.
-- Follow the finalized common design once it is shared.
-⚙️ Development Guidelines
-- One member is responsible for one assigned module and one working
-  branch.
-- Work only on your assigned feature branch.
-- Do not commit unfinished work directly to main.
-- Do not push code to another member's branch.
-- Keep frontend, backend, and database responsibilities separated
-  according to the existing project structure.
-- Reuse existing components, APIs, and shared functionality.
-- Coordinate with other members when your module depends on their data
-  or functionality.
-- Avoid duplicate functionality.
-- Do not delete or overwrite existing project files without
-  discussion.
-- Communicate before modifying shared files.
-- Maintain consistent naming conventions.
-- Test your module before pushing changes.
-- Commit work regularly with meaningful commit messages.
-🔄 Integration and Merging
-When a module is ready for integration:
-1. Push completed changes to the assigned feature branch.
-2. Create a Pull Request (PR) from the feature branch to main.
-3. Inform the team before merging.
-4. Review changes and check for integration issues.
-5. Resolve merge conflicts collaboratively.
-6. Merge only after review and approval.
-7. Pull the latest main branch before beginning the next development
-   cycle.
-🔐 Security and Data Handling
-- Use the project's established authentication and authorization
-  mechanisms.
-- Validate user input on the backend.
-- Do not expose passwords, secret keys, or database credentials in
-  source control.
-- Keep environment-specific configuration out of committed files.
-- Apply appropriate authorization checks to protected functionality.
-🚀 Future Enhancements
-Potential future enhancements include:
-- Online payment gateway integration
-- Real-time delivery tracking
-- Email and SMS notifications
-- Customer product reviews and ratings
-- Wishlist functionality
-- Advanced sales analytics
-- Personalized product recommendations
-- Mobile application support
-🎓 Project Information
-  Item                   Details
-  Project Title          FreshCart -- Online Grocery Delivery System
-Project Type           Full-Stack Web Application
-Course                 Master of Computer Applications (MCA)
-Development Approach   Collaborative Modular Development
-Frontend               React.js
-Backend                Python FastAPI
-Database               SQL
-Version Control        Git and GitHub
-👥 Team Collaboration
-FreshCart is developed collaboratively by a six-member team. Each member
-develops and maintains an assigned module on an individual GitHub
-branch. Modules are integrated after review and approval to deliver one
-complete online grocery delivery application.
-📄 License
-This project is developed for academic and educational purposes.
+# 3. React app
+cd client
+npm install
+npm run dev
+```
+Open http://localhost:5173
+
+If the Python service is stopped, the API falls back to simpler built-in checks, so nothing breaks.
+
+## API reference
+
+| Method | Endpoint | Auth | Purpose |
+|--------|----------|------|---------|
+| POST | `/api/auth/register` | – | Create account, returns `{token, user}` |
+| POST | `/api/auth/login` | – | Log in, returns `{token, user}` |
+| POST | `/api/auth/logout` | ✔ | Invalidate current token |
+| POST | `/api/auth/password-strength` | – | Strength score from Python |
+| POST | `/api/auth/forgot-password` | – | Create reset link (logged in server console; also returned in dev mode) |
+| POST | `/api/auth/reset-password/:token` | – | Set new password |
+| GET | `/api/users/me` | ✔ | Current user |
+| PUT | `/api/users/me` | ✔ | Update name / phone |
+| PUT | `/api/users/change-password` | ✔ | Change password, returns fresh token |
+| GET | `/api/users/me/addresses` | ✔ | List addresses |
+| POST | `/api/users/me/addresses` | ✔ | Add address |
+| PUT | `/api/users/me/addresses/:id` | ✔ | Edit address |
+| PATCH | `/api/users/me/addresses/:id/default` | ✔ | Set default |
+| DELETE | `/api/users/me/addresses/:id` | ✔ | Delete address |
+
+## Folder structure
+```
+freshcart/
+├── client/               React app (pages, AuthContext, protected routes)
+├── server/src/
+│   ├── models/           User (with embedded addresses), TokenBlacklist
+│   ├── routes/           auth.js, user.js, address.js
+│   ├── middleware/       auth (JWT check), error handler
+│   └── utils/            pyService (calls Python), validators
+└── validation-service/   Flask app
+```
+
+## Before production
+- Use a long random `JWT_SECRET`; set `NODE_ENV=production` (hides the dev reset link).
+- Wire the forgot-password flow to a real email provider (Nodemailer, SendGrid, etc.).
+- Serve over HTTPS.
