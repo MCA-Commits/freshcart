@@ -31,10 +31,10 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 ```
 
-In another terminal, start the frontend:
+From the repository root, install the JavaScript workspaces and start the
+frontend:
 
 ```powershell
-cd frontend
 npm install
 npm run dev
 ```
@@ -48,12 +48,11 @@ JWT settings. Start MongoDB as a replica set because order creation uses
 transactions.
 
 ```powershell
-cd backend
-npm install
-npm run dev
+npm run dev:orders
 ```
 
 The Express order API listens on port `5000` by default (`ORDER_API_PORT`).
+Run this command from the repository root, in a separate terminal.
 The frontend's order service uses `VITE_API_URL`, defaulting to
 `http://localhost:5000/api`, and reads the signed-in user's token from
 `localStorage` under `freshcart_token`.
