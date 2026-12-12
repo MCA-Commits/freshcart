@@ -227,3 +227,47 @@ branch. Modules are integrated after review and approval to deliver one
 complete online grocery delivery application.
 📄 License
 This project is developed for academic and educational purposes.
+
+## Order & Delivery MERN Module
+
+The implementation for Member 4 is available in `backend/` and `frontend/`.
+The workspace snapshot did not contain an existing application to reuse, so
+this code is scaffolded as an integration-ready module without modifying
+other team modules.
+
+### Backend setup
+
+```powershell
+cd freshcart\backend
+copy .env.example .env
+npm install
+npm run dev
+```
+
+Configure `MONGODB_URI`, `JWT_SECRET`, and `CORS_ORIGIN`.
+MongoDB transactions require a replica set.
+
+### Frontend setup
+
+```powershell
+cd freshcart\frontend
+copy .env.example .env
+npm install
+npm run dev
+```
+
+Configure `VITE_API_URL`. The existing authentication implementation should
+store the JWT in `localStorage` under `token`.
+
+### Integration endpoints
+
+- `POST /api/orders`
+- `GET /api/orders/my-orders`
+- `GET /api/orders/:id`
+- `GET /api/orders/:id/track`
+- `PATCH /api/orders/:id/cancel`
+- `PATCH /api/orders/:id/status`
+- `GET /api/orders/history`
+
+Only `admin` and `delivery` JWT roles can update order status. Integrate the
+JWT middleware and existing User/Product models when merging this module.
