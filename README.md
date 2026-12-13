@@ -1,371 +1,867 @@
-# 🛒 FreshCart -- Online Grocery Delivery System
+# 🛒 FreshCart – Online Grocery Delivery System
 
-FreshCart is a full-stack online grocery delivery application designed
-to make everyday grocery shopping convenient. Customers can browse and
-search for grocery products, manage shopping carts, place orders, and
-track deliveries. Administrators manage products, inventory, customers,
-and orders.
+**FreshCart** is a full-stack online grocery delivery web application developed to simplify everyday grocery shopping. It provides customers with an interface to explore grocery products, manage their shopping carts, apply coupons, manage delivery addresses, place orders and track their purchases.
 
-The project uses a six-member modular development approach. Each member
-develops an assigned module on an individual Git feature branch.
+The application also provides administrative interfaces for managing customers, monitoring sales and maintaining product inventory.
 
-## 🎯 Project Objectives
+The project follows a modular development approach, with frontend and backend responsibilities separated to support collaborative development and easier maintenance.
 
--   Provide a convenient online grocery shopping experience.
--   Support customer registration, login, and profile management.
--   Display grocery products with prices, images, and categories.
--   Provide product search, filtering, and sorting.
--   Enable cart management and checkout.
--   Support order history, delivery tracking, and delivery updates.
--   Provide administrative tools for customer, product, and inventory
-    management.
--   Support modular development and integration.
+---
+
+## 📌 Table of Contents
+
+1. [Project Overview](#-project-overview)
+2. [Key Features](#-key-features)
+3. [Technology Stack](#-technology-stack)
+4. [Application Architecture](#-application-architecture)
+5. [Project Structure](#-project-structure)
+6. [Application Modules](#-application-modules)
+7. [Installation and Setup](#-installation-and-setup)
+8. [Environment Configuration](#-environment-configuration)
+9. [Running the Application](#-running-the-application)
+10. [Application Routes](#-application-routes)
+11. [API Overview](#-api-overview)
+12. [Database Design](#-database-design)
+13. [Testing and Build](#-testing-and-build)
+14. [Git and GitHub Workflow](#-git-and-github-workflow)
+15. [Development Guidelines](#-development-guidelines)
+16. [Future Enhancements](#-future-enhancements)
+17. [Project Information](#-project-information)
+
+---
+
+## 🎯 Project Overview
+
+FreshCart aims to provide a convenient and organized online grocery shopping experience.
+
+Customers can:
+
+- Browse available grocery products.
+- Search and filter products.
+- View individual product details.
+- Register and log in to their accounts.
+- Add products to their shopping cart.
+- Update product quantities and remove items.
+- Apply and remove discount coupons.
+- Manage delivery addresses.
+- Complete the checkout process.
+- View previous orders and order details.
+- Track order status.
+
+Administrators can access dedicated dashboards for customer management, sales monitoring and inventory administration.
+
+## ✨ Key Features
+
+### 1. User Authentication and Profile Management
+- Customer registration and login.
+- JWT-based authentication.
+- Secure authenticated API requests.
+- Logout functionality and token invalidation.
+- Forgot-password and reset-password workflows.
+- View and update customer profiles.
+- Change account passwords.
+- Role-based access for administrators.
+
+### 2. Product Catalogue and Search
+- Display available grocery products.
+- View detailed product information.
+- Browse products by category.
+- Search products using keywords.
+- Filter products by category.
+- Sort product listings.
+- Display product images, pricing and availability.
+
+### 3. Shopping Cart and Checkout
+- Add products to the cart.
+- Update product quantities.
+- Remove individual cart items.
+- Clear the shopping cart.
+- Calculate cart subtotal and total.
+- Apply and remove discount coupons.
+- Display delivery charges and discounts.
+- Check product stock availability.
+- Select delivery addresses.
+- Place orders through the checkout process.
+
+### 4. Order and Delivery Management
+- Create orders through checkout.
+- View order history.
+- View individual order details.
+- Access order confirmation pages.
+- Track order status.
+- Display order-related information.
+
+### 5. Admin Dashboard and Customer Management
+- Dedicated administrator interface.
+- Dashboard overview.
+- Customer information management.
+- Order and sales overview.
+- Sales reporting and analytics.
+
+### 6. Inventory and Product Administration
+- Admin-side inventory dashboard.
+- Product administration.
+- Category management.
+- Stock quantity monitoring.
+- Stock availability management.
+- Stock movement history.
+- Expiry-date monitoring.
+- Low-stock monitoring.
+
+---
 
 ## 🛠️ Technology Stack
 
-  Layer                Technology
-  -------------------- --------------------------------------
-  Frontend             React.js (Vite + React Router)
-  Backend              Python FastAPI
-  Database             MongoDB (`freshcart`)
-  API Architecture     REST API (JSON + JWT Bearer Auth)
-  Version Control      Git & GitHub
-  IDE                  Antigravity IDE / Visual Studio Code
+| Layer | Technology | Purpose |
+|---|---|---|
+| Frontend | React.js 18 | Component-based user interface |
+| Build Tool | Vite 5 | Development server and production bundling |
+| Routing | React Router DOM 6 | Application navigation |
+| Styling | Bootstrap 5 and CSS | Responsive UI and styling |
+| HTTP Communication | Fetch API | Frontend-backend communication |
+| Backend | Python FastAPI | REST API and application logic |
+| Database | MongoDB | Persistent application data |
+| Database Driver | PyMongo | MongoDB connectivity |
+| Authentication | JWT | Token-based authentication |
+| Password Security | bcrypt | Password hashing |
+| Data Validation | Pydantic | Request and data validation |
+| Backend Server | Uvicorn | ASGI application server |
+| Testing | Pytest | Backend testing |
+| Version Control | Git | Source code management |
+| Collaboration | GitHub | Branching, pull requests and code review |
+| IDE | Visual Studio Code / Antigravity | Development environment |
 
-## 👥 Team Members and Module Allocation
+---
 
-### Module 1 -- User Authentication & Profile
+## 🏗️ Application Architecture
 
-**Member 1: Kaviya Manjari**
+FreshCart follows a client-server architecture.
 
--   User registration and login
--   Logout functionality
--   JWT authentication
--   User profile management
--   Address management
--   Password management
+The frontend communicates with the backend through RESTful APIs. The backend processes requests, applies business rules and interacts with MongoDB.
 
-**Branch:** `feature/user-auth-profile`
+### Architecture Flow
 
-### Module 2 -- Product Catalogue & Search
+```text
+                 CUSTOMER / ADMIN
+                        |
+                        |
+                        v
+              REACT.JS FRONTEND
+                 (Vite + React)
+                        |
+                        |
+                 HTTP / REST API
+                        |
+                        v
+                PYTHON FASTAPI
+                        |
+          +-------------+-------------+
+          |             |             |
+          v             v             v
+      ROUTES /      CONTROLLERS    SERVICES
+      ENDPOINTS     / LOGIC        / LOGIC
+          |             |             |
+          +-------------+-------------+
+                        |
+                        v
+                    PY MONGO
+                        |
+                        v
+                    MONGODB
+```
 
-**Member 2: Dhivyashree M**
+### Frontend Architecture
 
--   Product listing and display
--   Product details page
--   Customer-facing category display
--   Product search functionality
--   Filters and sorting
--   Product images
+The React application is organized around:
 
-**Branch:** `feature/product-catalogue-search`
+- Components – Reusable interface elements.
+- Pages – Individual application screens.
+- Context – Shared authentication and cart state.
+- API – Centralized communication with the backend.
+- Admin – Administrative dashboard.
+- Inventory – Inventory administration interface.
+- Styles – Application styling.
 
-### Module 3 -- Shopping Cart & Checkout
+### Backend Architecture
 
-**Member 3: Abinithi**
+The FastAPI backend separates responsibilities into:
 
--   Add and remove products from the cart
--   Update product quantities
--   Cart management
--   Total price calculation
--   Discount calculation
--   Checkout process
--   Delivery address selection
+- Routes – Define API endpoints.
+- Controllers – Handle request processing and application operations.
+- Models – Define and validate request data.
+- Middleware – Handle authentication and request-related processing.
+- Services – Implement reusable business logic.
+- Config – Database and application configuration.
 
-**Branch:** `feature/cart-checkout`
+---
 
-### Module 4 -- Order & Delivery Management
+## 📁 Project Structure
 
-**Member 4: Keerthana**
+```text
+freshcart/
+│
+├── backend/
+│   │
+│   ├── app/
+│   │   ├── main.py
+│   │   │
+│   │   ├── config/
+│   │   │   ├── database.py
+│   │   │   └── settings.py
+│   │   │
+│   │   ├── controllers/
+│   │   │
+│   │   ├── middleware/
+│   │   │
+│   │   ├── models/
+│   │   │
+│   │   ├── routes/
+│   │   │
+│   │   ├── services/
+│   │   │
+│   │   ├── data/
+│   │   │
+│   │   └── seed.py
+│   │
+│   ├── tests/
+│   │
+│   ├── .env.example
+│   └── requirements.txt
+│
+├── frontend/
+│   │
+│   ├── public/
+│   │
+│   ├── src/
+│   │   ├── api/
+│   │   │   └── client.js
+│   │   │
+│   │   ├── components/
+│   │   │
+│   │   ├── context/
+│   │   │   ├── AuthContext.jsx
+│   │   │   └── CartContext.jsx
+│   │   │
+│   │   ├── pages/
+│   │   │
+│   │   ├── admin/
+│   │   │
+│   │   ├── inventory/
+│   │   │
+│   │   ├── styles/
+│   │   │
+│   │   ├── App.jsx
+│   │   └── main.jsx
+│   │
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.js
+│
+├── PRODUCT_CATALOGUE.md
+├── package.json
+├── package-lock.json
+├── .gitignore
+└── README.md
+```
 
--   Order creation integration
--   Order history
--   Order details
--   Order status management
--   Delivery tracking
--   Delivery updates
+### Why This Structure?
 
-**Branch:** `feature/order-delivery`
+| Directory / File | Responsibility |
+|---|---|
+| backend/app | Main backend application |
+| backend/app/config | Database and environment configuration |
+| backend/app/controllers | Application request processing |
+| backend/app/middleware | Authentication and request middleware |
+| backend/app/models | Request and data schemas |
+| backend/app/routes | API endpoint definitions |
+| backend/app/services | Reusable business logic |
+| backend/tests | Backend test cases |
+| frontend/src/api | Centralized API communication |
+| frontend/src/components | Reusable React components |
+| frontend/src/context | Shared application state |
+| frontend/src/pages | Customer-facing application pages |
+| frontend/src/admin | Administrator dashboard |
+| frontend/src/inventory | Inventory management interface |
+| frontend/src/styles | CSS files |
+| App.jsx | Main application routing |
+| main.jsx | React application entry point |
+| vite.config.js | Vite configuration and API proxy |
 
-### Module 5 -- Admin Dashboard & Customer Management
-
-**Member 5: Divyaashree**
-
--   Admin dashboard UI
--   Total customers and orders overview
--   Sales analytics and charts
--   Customer list and details
--   Customer monitoring
--   Daily, weekly, and monthly reports
-
-**Branch:** `feature/admin-dashboard`
-
-### Module 6 -- Inventory & Product Administration
-
-**Member 6: Anuciya**
-
--   Admin-side product CRUD
--   Add, edit, and delete products
--   Stock quantity management
--   Stock availability updates
--   Low-stock alerts
--   Product expiry tracking
--   Stock history
--   Admin-side category management
-
-**Branch:** `feature/inventory-management`
+---
 
 ## 🧩 Application Modules
 
-  -----------------------------------------------------------------------
-  Module                              Main responsibility
-  ----------------------------------- -----------------------------------
-  User Authentication & Profile       Registration, login, profile,
-                                      password, and address management
+FreshCart is developed using six independent functional modules.
 
-  Product Catalogue & Search          Product display, categories,
-                                      search, filtering, and sorting
+| Module | Responsibility |
+|---|---|
+| Module 1 | User Authentication and Profile |
+| Module 2 | Product Catalogue and Search |
+| Module 3 | Shopping Cart and Checkout |
+| Module 4 | Order and Delivery Management |
+| Module 5 | Admin Dashboard and Customer Management |
+| Module 6 | Inventory and Product Administration |
 
-  Shopping Cart & Checkout            Cart operations, quantity updates,
-                                      price and discount calculations,
-                                      address selection, and checkout
+### Module 1 – User Authentication and Profile
 
-  Order & Delivery Management         Order integration, order history,
-                                      order status, and delivery updates
+Handles customer account creation, login, authentication, logout and profile-related operations.
 
-  Admin Dashboard & Customer          Dashboard overview, customer
-  Management                          management, and sales reports
+### Module 2 – Product Catalogue and Search
 
-  Inventory & Product Administration  Product administration, stock
-                                      management, expiry tracking, and
-                                      categories
-  -----------------------------------------------------------------------
+Handles product display, product details, categories, keyword search, filtering and sorting.
 
-## 🏗️ Project Architecture
+### Module 3 – Shopping Cart and Checkout
 
-The application is organized into three logical layers:
+Handles cart operations, quantity management, coupon application, price calculations and checkout.
 
-1.  **Presentation layer:** React.js provides the customer-facing and
-    administrative interfaces.
-2.  **Application layer:** Python FastAPI handles application logic and
-    REST API requests.
-3.  **Database layer:** SQL stores and manages application data.
+### Module 4 – Order and Delivery Management
 
-``` text
-Customer / Administrator
-          |
-          v
-    React.js Frontend
-          |
-          v
-      FastAPI REST API
-          |
-          v
-        SQL Database
+Handles order creation, order history, order details, order confirmation and delivery tracking.
+
+### Module 5 – Admin Dashboard and Customer Management
+
+Provides administrative insights, customer information, order overview and sales reporting.
+
+### Module 6 – Inventory and Product Administration
+
+Handles product administration, stock availability, inventory updates, categories and stock history.
+
+---
+
+## ⚙️ Installation and Setup
+
+### Prerequisites
+
+Install the following before starting development:
+
+| Software | Requirement |
+|---|---|
+| Node.js | Compatible with Vite 5 |
+| npm | Included with Node.js |
+| Python | 3.10 or later recommended |
+| MongoDB | Local MongoDB installation or MongoDB connection URI |
+| Git | Latest stable version |
+| Visual Studio Code | Recommended IDE |
+
+### Step 1 – Clone the Repository
+
+```bash
+git clone https://github.com/MCA-Commits/freshcart.git
 ```
 
-Modules should reuse existing components and APIs rather than
-implementing duplicate functionality.
+Navigate to the project directory:
 
-## 🌿 GitHub Collaboration Workflow
+```bash
+cd freshcart
+```
 
-Each team member works only on their assigned feature branch in the
-existing FreshCart repository.
+### Step 2 – Install Frontend Dependencies
 
-### Branch naming convention
+From the root project directory:
 
-  Member     Branch
-  ---------- ------------------------------------
-  Member 1   `feature/user-auth-profile`
-  Member 2   `feature/product-catalogue-search`
-  Member 3   `feature/cart-checkout`
-  Member 4   `feature/order-delivery`
-  Member 5   `feature/admin-dashboard`
-  Member 6   `feature/inventory-management`
+```bash
+npm install
+```
 
-### Create and publish a branch
+The root `package.json` uses npm workspaces to manage the frontend package.
 
-Start from the latest `main` branch:
+### Step 3 – Set Up the Backend Environment
 
-``` bash
+Navigate to the backend directory:
+
+```bash
+cd backend
+```
+
+Create a Python virtual environment:
+
+**Windows:**
+
+```bash
+python -m venv .venv
+```
+
+Activate it:
+
+```bash
+.venv\Scripts\activate
+```
+
+**Linux / macOS:**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Install the backend dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+### Step 4 – Configure Environment Variables
+
+Create a `.env` file inside the backend directory.
+
+Copy the configuration from `.env.example` and update the values according to your environment.
+
+```env
+PORT=8000
+
+MONGO_URI=mongodb://127.0.0.1:27017/freshcart
+
+MONGODB_FALLBACK=
+MONGOMOCK_DATA_PATH=
+
+JWT_SECRET=replace-with-a-long-random-secret
+
+FREE_DELIVERY_THRESHOLD=500
+STANDARD_DELIVERY_CHARGE=40
+
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+```
+
+**Important:**
+- Keep database credentials and secret keys private.
+- Do not commit your actual `.env` file.
+- Use a strong JWT secret for deployment.
+- Start MongoDB before running the backend when using a MongoDB connection.
+- The project also includes an optional `mongomock` fallback for development.
+
+---
+
+## 🚀 Running the Application
+
+FreshCart runs as two separate development processes.
+
+### Terminal 1 – Start the Backend
+
+Open a terminal:
+
+```bash
+cd freshcart/backend
+```
+
+Activate the virtual environment if it is not already active:
+
+```bash
+.venv\Scripts\activate
+```
+
+Start FastAPI:
+
+```bash
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+Backend URL:
+
+```text
+http://127.0.0.1:8000
+```
+
+API health endpoint:
+
+```text
+http://127.0.0.1:8000/api/health
+```
+
+Interactive API documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+### Terminal 2 – Start the Frontend
+
+Open another terminal in the root project directory:
+
+```bash
+cd freshcart
+```
+
+Start the Vite development server:
+
+```bash
+npm run dev
+```
+
+Frontend URL:
+
+```text
+http://localhost:5173
+```
+
+### Application Startup Flow
+
+```text
+1. Start MongoDB
+       |
+       v
+2. Start FastAPI Backend
+       |
+       v
+3. Start React Frontend
+       |
+       v
+4. Open localhost:5173
+       |
+       v
+5. Use FreshCart
+```
+
+---
+
+## 🌐 Application Routes
+
+The following routes are configured in the React application.
+
+| Route | Description |
+|---|---|
+| `/` | Product catalogue / Home |
+| `/products` | Product listing |
+| `/products/:id` | Product details |
+| `/login` | Customer login |
+| `/admin-login` | Administrator login |
+| `/forgot-password` | Password recovery |
+| `/reset-password/:token` | Password reset |
+| `/profile` | Customer profile |
+| `/addresses` | Delivery address management |
+| `/cart` | Shopping cart |
+| `/checkout` | Checkout |
+| `/order-confirmation/:orderId` | Order confirmation |
+| `/orders` | Customer order history |
+| `/orders/:id` | Order details |
+| `/orders/:id/track` | Order tracking |
+| `/admin` | Admin dashboard |
+| `/inventory` | Inventory dashboard |
+
+Access to administrative routes is protected by role checks in the frontend. Backend authorization should also be enforced for protected API operations.
+
+---
+
+## 🔌 API Overview
+
+The frontend communicates with FastAPI using HTTP requests.
+
+The centralized API client is located at:
+
+```text
+frontend/src/api/client.js
+```
+
+The backend organizes endpoints into route modules.
+
+### Authentication and Profile
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/auth/register` | Register a customer |
+| POST | `/api/auth/login` | Authenticate a user |
+| POST | `/api/auth/logout` | Log out |
+| GET | `/api/auth/me` | Get authenticated user |
+| POST | `/api/auth/forgot-password` | Request password recovery |
+| POST | `/api/auth/reset-password/{token}` | Reset password |
+| PUT | `/api/users/me` | Update profile |
+| PUT | `/api/users/change-password` | Change password |
+| POST | `/api/auth/password-strength` | Check password strength |
+
+### Product Catalogue
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/products` | Retrieve products |
+
+Supported query parameters include:
+
+- `q` – Product search.
+- `category` – Category filtering.
+- `sort` – Product sorting.
+
+### Shopping Cart
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/cart` | Retrieve cart |
+| POST | `/api/cart/items` | Add an item |
+| PATCH | `/api/cart/items/{productId}` | Update quantity |
+| DELETE | `/api/cart/items/{productId}` | Remove an item |
+| DELETE | `/api/cart` | Clear cart |
+| GET | `/api/cart/coupons` | Retrieve available coupons |
+| POST | `/api/cart/apply-coupon` | Apply a coupon |
+| DELETE | `/api/cart/remove-coupon` | Remove a coupon |
+
+### Address Management
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/addresses` | Retrieve addresses |
+| POST | `/api/addresses` | Add an address |
+| PUT | `/api/addresses/{addressId}` | Update an address |
+| PATCH | `/api/addresses/{addressId}/default` | Set default address |
+| DELETE | `/api/addresses/{addressId}` | Delete an address |
+
+### Checkout
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/checkout/summary` | Retrieve checkout summary |
+| POST | `/api/checkout/place-order` | Place an order |
+
+### Orders
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/orders/my-orders` | Retrieve customer orders |
+| GET | `/api/orders/{orderId}` | Retrieve an individual order |
+
+**Note:** This is a documented overview of the endpoints verified in the frontend API client and authentication route source. Consult the interactive FastAPI documentation at `/docs` for the complete backend API specification.
+
+---
+
+## 🗄️ Database Design
+
+FreshCart uses MongoDB as its primary database.
+
+The backend connects to MongoDB through PyMongo.
+
+The database name used by the default local connection is:
+
+```text
+freshcart
+```
+
+### Main Collections
+
+| Collection | Purpose |
+|---|---|
+| users | Customer and administrator accounts |
+| products | Product and inventory information |
+| catalogue_products | Catalogue product records |
+| carts | Customer shopping carts |
+| addresses | Customer delivery addresses |
+| coupons | Discount coupon information |
+| coupon_usages | Coupon usage records |
+| orders | Customer orders |
+| token_blacklists | Invalidated authentication tokens |
+| categories | Product categories |
+| stock_movements | Inventory movement history |
+
+The backend creates indexes for frequently accessed fields, including email, product categories, user carts, order identifiers and stock movement timestamps.
+
+### Database Fallback
+
+The backend also supports an optional in-memory MongoDB-compatible development mode using `mongomock`.
+
+To enable it:
+
+```env
+MONGODB_FALLBACK=mongomock
+```
+
+This mode can save database mutations to a JSON snapshot. It is intended for development and testing, not as a replacement for a production database.
+
+---
+
+## 🧪 Testing and Build
+
+### Backend Testing
+
+Activate the backend virtual environment and execute:
+
+```bash
+cd backend
+pytest -v
+```
+
+### Frontend Production Build
+
+From the project root:
+
+```bash
+npm run build
+```
+
+### Frontend Preview
+
+```bash
+npm run preview
+```
+
+The frontend build output is generated in:
+
+```text
+frontend/dist/
+```
+
+---
+
+## 🌿 Git and GitHub Workflow
+
+FreshCart is developed collaboratively using Git and GitHub.
+
+Each team member works on an assigned feature branch to keep development organized and reduce conflicts.
+
+### Branch Naming Convention
+
+```text
+feature/user-auth-profile
+feature/product-catalogue-search
+feature/cart-checkout
+feature/order-delivery
+feature/admin-dashboard
+feature/inventory-management
+```
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/MCA-Commits/freshcart.git
+cd freshcart
+```
+
+### 2. Switch to Main
+
+```bash
 git checkout main
 git pull origin main
 ```
 
-Create your assigned branch:
+### 3. Create Your Feature Branch
 
-``` bash
+```bash
 git checkout -b feature/your-module-name
 ```
 
-Publish it to GitHub:
+### 4. Make Changes and Commit
 
-``` bash
+```bash
+git add .
+git commit -m "Add module functionality"
+```
+
+### 5. Push the Feature Branch
+
+```bash
 git push -u origin feature/your-module-name
 ```
 
-Check the active branch:
+### 6. Create a Pull Request
 
-``` bash
-git branch
+1. Open the repository on GitHub.
+2. Select the Pull Requests section.
+3. Create a new pull request.
+4. Select your feature branch as the source.
+5. Select `main` as the destination.
+6. Describe your changes.
+7. Request code review from teammates.
+8. Merge after approval.
+
+### Git Workflow
+
+```text
+       MAIN BRANCH
+            |
+            |
+      Create Feature
+         Branch
+            |
+            v
+      Develop Module
+            |
+            v
+       Commit Changes
+            |
+            v
+       Push to GitHub
+            |
+            v
+      Create Pull Request
+            |
+            v
+       Code Review
+            |
+            v
+      Resolve Conflicts
+            |
+            v
+        Merge to Main
 ```
 
-The asterisk (`*`) identifies the currently active branch.
+---
 
-### Commit and push changes
+## 📋 Development Guidelines
 
-``` bash
-git add .
-git commit -m "Describe the implemented functionality"
-git push
-```
+To maintain consistency across the project:
 
-## 🎨 UI Design and Page Format
+- Follow the existing project structure.
+- Work only on your assigned feature branch.
+- Do not push unfinished work directly to `main`.
+- Use reusable React components wherever possible.
+- Keep API communication centralized.
+- Follow existing backend route and service conventions.
+- Validate user input.
+- Maintain consistent naming conventions.
+- Avoid duplicate implementations.
+- Test changes before creating pull requests.
+- Use meaningful commit messages.
+- Coordinate before modifying shared files.
+- Never commit sensitive configuration or credentials.
 
-The common page design, UI format, layout, colours, and navigation will
-be finalized and shared with all team members.
+---
 
-Until the common UI format is finalized:
+## 🔮 Future Enhancements
 
--   Do not independently change the overall application layout.
--   Do not independently finalize or alter the shared theme, colours, or
-    navigation.
--   Keep module code organized and ready for integration.
--   Reuse existing components wherever possible.
--   Follow the finalized common design once it is shared.
+Potential improvements for future versions include:
 
-## ⚙️ Development Guidelines
+- Online payment gateway integration.
+- Real-time delivery tracking.
+- Email and SMS notifications.
+- Product reviews and ratings.
+- Wishlist functionality.
+- Advanced sales analytics.
+- Personalized product recommendations.
+- Improved mobile experience.
+- Automated deployment pipeline.
+- Enhanced security monitoring.
 
--   One member is responsible for one assigned module and one working
-    branch.
--   Work only on your assigned feature branch.
--   Do not commit unfinished work directly to `main`.
--   Do not push code to another member's branch.
--   Keep frontend, backend, and database responsibilities separated
-    according to the existing project structure.
--   Reuse existing components, APIs, and shared functionality.
--   Coordinate with other members when your module depends on their data
-    or functionality.
--   Avoid duplicate functionality.
--   Do not delete or overwrite existing project files without
-    discussion.
--   Communicate before modifying shared files.
--   Maintain consistent naming conventions.
--   Test your module before pushing changes.
--   Commit work regularly with meaningful commit messages.
-
-## 🔄 Integration and Merging
-
-When a module is ready for integration:
-
-1.  Push completed changes to the assigned feature branch.
-2.  Create a Pull Request (PR) from the feature branch to `main`.
-3.  Inform the team before merging.
-4.  Review changes and check for integration issues.
-5.  Resolve merge conflicts collaboratively.
-6.  Merge only after review and approval.
-7.  Pull the latest `main` branch before beginning the next development
-    cycle.
-
-## 🔐 Security and Data Handling
-
--   Use the project's established authentication and authorization
-    mechanisms.
--   Validate user input on the backend.
--   Do not expose passwords, secret keys, or database credentials in
-    source control.
--   Keep environment-specific configuration out of committed files.
--   Apply appropriate authorization checks to protected functionality.
-
-## 🚀 Future Enhancements
-
-Potential future enhancements include:
-
--   Online payment gateway integration
--   Real-time delivery tracking
--   Email and SMS notifications
--   Customer product reviews and ratings
--   Wishlist functionality
--   Advanced sales analytics
--   Personalized product recommendations
--   Mobile application support
+---
 
 ## 🎓 Project Information
 
-  Item                   Details
-  ---------------------- ---------------------------------------------
-  Project Title          FreshCart -- Online Grocery Delivery System
-  Project Type           Full-Stack Web Application
-  Course                 Master of Computer Applications (MCA)
-  Development Approach   Collaborative Modular Development
-  Frontend               React.js
-  Backend                Python FastAPI
-  Database               MongoDB
-  Version Control        Git and GitHub
+| Item | Details |
+|---|---|
+| Project Name | FreshCart |
+| Project Type | Full-Stack Web Application |
+| Domain | E-Commerce / Online Grocery Delivery |
+| Frontend | React.js |
+| Backend | Python FastAPI |
+| Database | MongoDB |
+| Authentication | JWT |
+| Development Approach | Modular Team Development |
+| Version Control | Git and GitHub |
+| IDE | Visual Studio Code / Antigravity |
+| Academic Programme | Master of Computer Applications (MCA) |
 
-## 📁 Unified Project Structure
-
-```text
-freshcart/
-├── backend/                  # Python FastAPI backend (MVC architecture, port 8000)
-│   ├── app/
-│   │   ├── main.py           # App entrypoint, CORS, exception handlers, startup seeding
-│   │   ├── config/           # Environment settings & MongoDB connection/indexes
-│   │   ├── middleware/       # JWT auth, password validation, admin role guard
-│   │   ├── models/           # Pydantic schemas & MongoDB product collection models
-│   │   ├── controllers/      # Request/response controllers per module
-│   │   ├── routes/           # FastAPI APIRouter endpoint definitions (auth, products, cart, addresses, checkout, orders, admin, inventory)
-│   │   ├── services/         # Business logic (pricing, orders, admin analytics, inventory sync)
-│   │   ├── seed.py           # Initial customer/admin/coupon seeding
-│   │   ├── product_seed.py   # 36 curated Indian grocery items with images
-│   │   └── create_admin.py   # CLI tool to create/promote admin accounts
-│   ├── tests/                # Pytest test suites
-│   ├── .env.example
-│   └── requirements.txt
-├── frontend/                 # Single React.js + Vite frontend (port 5173)
-│   ├── src/
-│   │   ├── api/              # Unified API client + JWT storage
-│   │   ├── context/          # AuthContext & CartContext
-│   │   ├── components/       # Navbar, ProductCard, CartSummary, CouponBox, AddressSelector, OrderCard
-│   │   ├── pages/            # Products, ProductDetails, Login, Profile, Addresses, Cart, Checkout, Orders
-│   │   ├── admin/            # Admin Dashboard (Overview, Customers, Reports)
-│   │   └── inventory/        # Inventory Management Dashboard (Overview, Products, Categories, History)
-│   └── package.json
-├── .gitignore
-├── package.json
-└── README.md
-```
-
-## ▶️ Running Locally
-
-1. **Start MongoDB** (`mongodb://127.0.0.1:27017/freshcart` — viewable in MongoDB Compass).
-2. **Backend (FastAPI)**:
-   ```bash
-   cd backend
-   .venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-   ```
-3. **Frontend (React + Vite)**:
-   ```bash
-   cd frontend
-   npm install
-   npm run dev -- --host 127.0.0.1 --port 5173
-   ```
-4. **Demo Accounts** (auto-seeded on startup):
-   - **Customer:** `customer@freshcart.local` / `Password123!`
-   - **Admin:** `admin@freshcart.local` / `Admin@1234`
-5. **Run Tests & Build**:
-   ```bash
-   cd backend && .venv\Scripts\python.exe -m pytest -v
-   cd frontend && npm run build
-   ```
+---
 
 ## 👥 Team Collaboration
 
-FreshCart is developed collaboratively by a six-member team. Each member
-develops and maintains an assigned module on an individual GitHub
-branch. Modules are integrated after review and approval to deliver one
-complete online grocery delivery application.
+FreshCart is a collaborative MCA development project.
+
+The application is divided into six functional modules, with individual contributors responsible for their assigned features.
+
+Each module is developed on a separate Git feature branch and integrated into the main application through pull requests and code reviews.
+
+---
 
 ## 📄 License
 
 This project is developed for academic and educational purposes.
+
+---
+
+**Developed with ❤️ by the FreshCart Team.**
+
+**Repository:** https://github.com/MCA-Commits/freshcart.git
