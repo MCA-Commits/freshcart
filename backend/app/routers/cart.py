@@ -5,7 +5,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from pymongo.database import Database
 
 from ..auth import get_current_user
-from ..database import find_product_by_id, get_db, parse_object_id
+from ..database import (
+    find_product_by_id,
+    get_db,
+    is_product_sellable,
+    parse_object_id,
+)
 from ..schemas import AddCartItemRequest, ApplyCouponRequest, UpdateCartQuantityRequest
 from ..services.pricing_service import (
     get_or_create_cart,
@@ -43,10 +48,11 @@ def add_to_cart(
     if not product:
         raise HTTPException(status_code=404, detail="Product not found.")
     prod_name = product.get("name") or product.get("productName") or "Product"
-    if not _is_available(product) or product.get("stock", 0) <= 0:
+    sellable, reason = is_product_sellable(product)
+    if not sellable or product.get("stock", 0) <= 0:
         raise HTTPException(
             status_code=400,
-            detail=f"{prod_name} is currently out of stock or unavailable.",
+            detail=reason or f"{prod_name} is currently out of stock or unavailable.",
         )
 
     cart = get_or_create_cart(db, current_user["_id"])
@@ -101,8 +107,9 @@ def update_cart_item_quantity(
     if not item:
         raise HTTPException(status_code=404, detail="Product not found in your cart.")
     product = find_product_by_id(db, parsed_product_id)
-    if not product or not _is_available(product):
-        raise HTTPException(status_code=400, detail="This product is no longer available.")
+    sellable, reason = is_product_sellable(product)
+    if not sellable:
+        raise HTTPException(status_code=400, detail=reason or "This product is no longer available.")
     prod_name = product.get("name") or product.get("productName") or "Product"
     if product.get("stock", 0) <= 0:
         raise HTTPException(

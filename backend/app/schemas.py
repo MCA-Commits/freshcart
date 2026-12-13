@@ -51,11 +51,36 @@ class RegisterRequest(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     email: str = Field(min_length=3, max_length=255)
     password: str = Field(min_length=8)
+    phone: str = Field(default="", max_length=20)
 
 
 class LoginRequest(BaseModel):
     email: str
     password: str
+
+
+class ProfileUpdateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    phone: str = Field(default="", max_length=20)
+
+
+class ChangePasswordRequest(BaseModel):
+    currentPassword: str
+    newPassword: str = Field(min_length=8)
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str
+
+
+class ResetPasswordRequest(BaseModel):
+    password: str = Field(min_length=8)
+
+
+class PasswordStrengthRequest(BaseModel):
+    password: str = ""
+    email: str = ""
+    name: str = ""
 
 
 PRODUCT_CATEGORIES = {

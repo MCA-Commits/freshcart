@@ -11,6 +11,7 @@ from pymongo.errors import DuplicateKeyError
 from ..database import (
     decrement_product_stock,
     find_product_by_id,
+    is_product_sellable,
     parse_object_id,
     restore_product_stock,
 )
@@ -212,15 +213,12 @@ def create_order_from_checkout(
     subtotal = 0.0
     for cart_item in cart["items"]:
         product = find_product_by_id(db, cart_item["productId"])
-        available = bool(
-            product
-            and product.get("isAvailable", product.get("available", True))
-        )
-        if not available:
+        sellable, sellable_reason = is_product_sellable(product)
+        if not sellable:
             unavailable_items.append({
                 "productId": str(cart_item["productId"]),
                 "name": cart_item.get("name", "Product"),
-                "reason": "Product is no longer available.",
+                "reason": sellable_reason or "Product is no longer available.",
             })
             continue
         if product.get("stock", 0) < cart_item["quantity"]:

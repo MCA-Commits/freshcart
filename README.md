@@ -25,17 +25,12 @@ develops an assigned module on an individual Git feature branch.
 
   Layer                Technology
   -------------------- --------------------------------------
-  Frontend             React.js
+  Frontend             React.js (Vite + React Router)
   Backend              Python FastAPI
-  Database             SQL
-  API Architecture     REST API
-  Version Control      Git
-  Repository Hosting   GitHub
+  Database             MongoDB (`freshcart`)
+  API Architecture     REST API (JSON + JWT Bearer Auth)
+  Version Control      Git & GitHub
   IDE                  Antigravity IDE / Visual Studio Code
-
-> The team allocation guidelines do not identify the specific SQL
-> database engine. Confirm the database product and version with the
-> team.
 
 ## 👥 Team Members and Module Allocation
 
@@ -305,8 +300,59 @@ Potential future enhancements include:
   Development Approach   Collaborative Modular Development
   Frontend               React.js
   Backend                Python FastAPI
-  Database               SQL
+  Database               MongoDB
   Version Control        Git and GitHub
+
+## 📁 Unified Project Structure
+
+```text
+freshcart/
+├── backend/                  # Single Python FastAPI backend (port 8000)
+│   ├── app/
+│   │   ├── main.py           # App entrypoint, CORS, exception handlers, startup seeding
+│   │   ├── auth.py           # JWT auth, password strength, bcrypt/PBKDF2, admin guard
+│   │   ├── database.py       # MongoDB connection, indexes, shared stock/product helpers
+│   │   ├── routers/          # integration (auth), products, cart, addresses, checkout, orders, admin, inventory
+│   │   └── services/         # pricing_service, order_service, admin_service, inventory_service
+│   ├── tests/                # Pytest test suites
+│   ├── .env.example
+│   └── requirements.txt
+├── frontend/                 # Single React.js + Vite frontend (port 5173)
+│   ├── src/
+│   │   ├── api/              # Unified API client + JWT storage
+│   │   ├── context/          # AuthContext & CartContext
+│   │   ├── components/       # Navbar, ProductCard, CartSummary, CouponBox, AddressSelector, OrderCard
+│   │   ├── pages/            # Products, ProductDetails, Login, Profile, Addresses, Cart, Checkout, Orders
+│   │   ├── admin/            # Admin Dashboard (Overview, Customers, Reports)
+│   │   └── inventory/        # Inventory Management Dashboard (Overview, Products, Categories, History)
+│   └── package.json
+├── .gitignore
+├── package.json
+└── README.md
+```
+
+## ▶️ Running Locally
+
+1. **Start MongoDB** (`mongodb://127.0.0.1:27017/freshcart` — viewable in MongoDB Compass).
+2. **Backend (FastAPI)**:
+   ```bash
+   cd backend
+   .venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+   ```
+3. **Frontend (React + Vite)**:
+   ```bash
+   cd frontend
+   npm install
+   npm run dev -- --host 127.0.0.1 --port 5173
+   ```
+4. **Demo Accounts** (auto-seeded on startup):
+   - **Customer:** `customer@freshcart.local` / `Password123!`
+   - **Admin:** `admin@freshcart.local` / `Admin@1234`
+5. **Run Tests & Build**:
+   ```bash
+   cd backend && .venv\Scripts\python.exe -m pytest -v
+   cd frontend && npm run build
+   ```
 
 ## 👥 Team Collaboration
 

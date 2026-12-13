@@ -43,6 +43,18 @@ export default function AddressSelector({
       return;
     }
 
+    const cleanPhone = String(form.phone || '').replace(/\s+/g, '');
+    if (!/^[0-9]{10}$/.test(cleanPhone)) {
+      setError('Phone number must be a valid 10-digit number.');
+      return;
+    }
+
+    const cleanPostal = String(form.postalCode || '').trim();
+    if (!/^[0-9]{5,6}$/.test(cleanPostal)) {
+      setError('Postal code must be a valid 5 or 6-digit code.');
+      return;
+    }
+
     setSaving(true);
     try {
       const res = await addressApi.createAddress(form);

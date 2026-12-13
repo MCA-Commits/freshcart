@@ -508,3 +508,90 @@ def test_catalogue_products_checkout_and_cancel_stock_sync(client):
     assert cancel_res.status_code == 200
     assert test_db.catalogue_products.find_one({"_id": cat_oid})["stock"] == 6
 
+
+def test_email_password_and_expired_archived_product_edge_cases(client):
+    for bad_email in ("invalid", "sara@", "sara@domain", "a..b@gmail.com", ".sara@gmail.com", "a b@gmail.com"):
+        reg = client.post(
+            "/api/auth/register",
+            json={"name": "Sara", "email": bad_email, "password": "Password123!"},
+        )
+        assert reg.status_code == 400
+        log = client.post(
+            "/api/auth/login",
+            json={"email": bad_email, "password": "Password123!"},
+        )
+        assert log.status_code == 400
+
+    for weak_pw in ("password123", "abcdefgh", "ALLUPPER1", "NoDigitsOrSym"):
+        reg = client.post(
+            "/api/auth/register",
+            json={"name": "Sara", "email": "sara@gmail.com", "password": weak_pw},
+        )
+        assert reg.status_code == 400
+
+    short_name = client.post(
+        "/api/auth/register",
+        json={"name": "S", "email": "sara@gmail.com", "password": "Password123!"},
+    )
+    assert short_name.status_code == 400
+
+    _, token = create_customer_and_token(client, "edge@freshcart.test", "Edge User")
+    headers = auth(token)
+
+    expired_id = str(
+        test_db.catalogue_products.insert_one(
+            {
+                "productName": "Expired Curd",
+                "category": "Dairy",
+                "price": 45.0,
+                "stock": 10,
+                "expiryDate": datetime.now(timezone.utc) - timedelta(days=2),
+                "isActive": True,
+            }
+        ).inserted_id
+    )
+    archived_id = str(
+        test_db.catalogue_products.insert_one(
+            {
+                "productName": "Archived Tea",
+                "category": "Beverages",
+                "price": 120.0,
+                "stock": 10,
+                "isActive": False,
+            }
+        ).inserted_id
+    )
+    fresh_oid = test_db.catalogue_products.insert_one(
+        {
+            "productName": "Fresh Paneer",
+            "category": "Dairy",
+            "price": 90.0,
+            "stock": 5,
+            "expiryDate": datetime.now(timezone.utc) + timedelta(days=5),
+            "isActive": True,
+        }
+    ).inserted_id
+    fresh_id = str(fresh_oid)
+
+    assert client.post("/api/cart/items", headers=headers, json={"productId": expired_id}).status_code == 400
+    assert client.post("/api/cart/items", headers=headers, json={"productId": archived_id}).status_code == 400
+    assert client.post("/api/cart/items", headers=headers, json={"productId": fresh_id, "quantity": 0}).status_code == 400
+
+    # Add fresh product, then it expires before checkout -> blocked cleanly
+    assert client.post("/api/cart/items", headers=headers, json={"productId": fresh_id, "quantity": 1}).status_code == 200
+    test_db.catalogue_products.update_one(
+        {"_id": fresh_oid},
+        {"$set": {"expiryDate": datetime.now(timezone.utc) - timedelta(days=1)}},
+    )
+    cart_check = client.get("/api/cart", headers=headers).json()["cart"]
+    assert cart_check["hasStockIssues"] is True
+    assert "expired" in cart_check["items"][0]["stockIssue"].lower()
+
+    address_id = create_address(client, headers, "Edge User")
+    chk = client.post(
+        "/api/checkout/place-order",
+        headers=headers,
+        json={"addressId": address_id, "paymentMethod": "COD"},
+    )
+    assert chk.status_code == 409
+

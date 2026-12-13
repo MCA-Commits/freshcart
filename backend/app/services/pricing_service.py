@@ -7,7 +7,7 @@ from pymongo.database import Database
 from pymongo import ReturnDocument
 
 from ..config import get_settings
-from ..database import find_products_by_ids
+from ..database import find_products_by_ids, is_product_sellable
 
 
 def round_currency(value: float) -> float:
@@ -116,11 +116,12 @@ def sync_and_format_cart(db: Database, cart: dict, user_id: ObjectId) -> dict:
         current_image = live.get("image", item.get("image", "")) if live else item.get("image", "")
         current_unit = live.get("unit", item.get("unit", "1 unit")) if live else item.get("unit", "1 unit")
         available_stock = live.get("stock", 0) if live else 0
-        is_available = bool(live and live.get("isAvailable", True) and available_stock > 0)
+        sellable, sellable_reason = is_product_sellable(live)
+        is_available = bool(sellable and available_stock > 0)
         stock_issue = None
 
-        if not live or not live.get("isAvailable", True):
-            stock_issue = "This product is currently unavailable."
+        if not sellable:
+            stock_issue = sellable_reason or "This product is currently unavailable."
         elif available_stock <= 0:
             stock_issue = "This product is out of stock."
         elif item["quantity"] > available_stock:

@@ -1,8 +1,12 @@
-node_modules/
-.env
-npm-debug.log*
 __pycache__/
 *.py[cod]
 .venv/
-freshcart.db
+venv/
 .pytest_cache/
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+*.log

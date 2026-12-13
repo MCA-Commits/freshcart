@@ -37,20 +37,21 @@ export function AuthProvider({ children }) {
     return data.user;
   };
 
-  const register = async (name, email, password) => {
-    const data = await integrationApi.register(name, email, password);
+  const register = async (name, email, password, phone = '') => {
+    const data = await integrationApi.register(name, email, password, phone);
     setAuthToken(data.token);
     setUser(data.user);
     return data.user;
   };
 
   const logout = () => {
+    integrationApi.logout().catch(() => {});
     setAuthToken('');
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, authLoading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, setUser, authLoading, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

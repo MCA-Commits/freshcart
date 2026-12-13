@@ -8,8 +8,18 @@ from fastapi.responses import JSONResponse
 
 from .database import get_database, init_db
 from .product_seed import ensure_sample_products
-from .routers import addresses, cart, checkout, integration, orders, products
+from .routers import (
+    addresses,
+    admin,
+    cart,
+    checkout,
+    integration,
+    inventory,
+    orders,
+    products,
+)
 from .seed import seed_database
+from .services.inventory_service import sync_catalogue_to_inventory
 
 
 @asynccontextmanager
@@ -17,9 +27,9 @@ async def lifespan(_app: FastAPI):
     if "pytest" not in sys.modules:
         init_db()
         db = get_database()
-        if db.products.count_documents({}) == 0:
-            seed_database(db)
         ensure_sample_products()
+        seed_database(db)
+        sync_catalogue_to_inventory(db)
     yield
 
 
@@ -87,3 +97,5 @@ app.include_router(checkout.router)
 app.include_router(integration.router)
 app.include_router(orders.router)
 app.include_router(products.router)
+app.include_router(admin.router)
+app.include_router(inventory.router)

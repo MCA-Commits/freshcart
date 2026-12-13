@@ -1,15 +1,23 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
 
 export function getAuthToken() {
-  return localStorage.getItem('freshcart_token') || localStorage.getItem('fc_token') || '';
+  return (
+    localStorage.getItem('freshcart_token') ||
+    localStorage.getItem('fc_token') ||
+    localStorage.getItem('token') ||
+    ''
+  );
 }
 
 export function setAuthToken(token) {
   if (token) {
     localStorage.setItem('freshcart_token', token);
+    localStorage.setItem('fc_token', token);
+    localStorage.setItem('token', token);
   } else {
     localStorage.removeItem('freshcart_token');
     localStorage.removeItem('fc_token');
+    localStorage.removeItem('token');
   }
 }
 
@@ -92,6 +100,15 @@ export const addressApi = {
       method: 'POST',
       body: JSON.stringify(payload)
     }),
+  updateAddress: (addressId, payload) =>
+    apiRequest(`/addresses/${addressId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    }),
+  setDefaultAddress: (addressId) =>
+    apiRequest(`/addresses/${addressId}/default`, {
+      method: 'PATCH'
+    }),
   deleteAddress: (addressId) =>
     apiRequest(`/addresses/${addressId}`, {
       method: 'DELETE'
@@ -114,12 +131,36 @@ export const integrationApi = {
       method: 'POST',
       body: JSON.stringify({ email, password })
     }),
-  register: (name, email, password) =>
+  register: (name, email, password, phone = '') =>
     apiRequest('/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ name, email, password })
+      body: JSON.stringify({ name, email, password, phone })
+    }),
+  logout: () =>
+    apiRequest('/auth/logout', {
+      method: 'POST'
+    }),
+  forgotPassword: (email) =>
+    apiRequest('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email })
+    }),
+  resetPassword: (token, password) =>
+    apiRequest(`/auth/reset-password/${token}`, {
+      method: 'POST',
+      body: JSON.stringify({ password })
     }),
   getMe: () => apiRequest('/auth/me'),
+  updateProfile: (payload) =>
+    apiRequest('/users/me', {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    }),
+  changePassword: (currentPassword, newPassword) =>
+    apiRequest('/users/change-password', {
+      method: 'PUT',
+      body: JSON.stringify({ currentPassword, newPassword })
+    }),
   getProducts: (params = {}) => {
     const query = new URLSearchParams();
     if (params.q) query.set('q', params.q);

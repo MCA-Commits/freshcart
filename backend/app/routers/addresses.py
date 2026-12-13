@@ -128,6 +128,34 @@ def update_address(
     }
 
 
+@router.patch("/{address_id}/default")
+def set_default_address(
+    address_id: str,
+    current_user: dict = Depends(get_current_user),
+    db: Database = Depends(get_db),
+):
+    parsed_id = parse_object_id(address_id, "address ID")
+    address = db.addresses.find_one(
+        {"_id": parsed_id, "userId": current_user["_id"]}
+    )
+    if not address:
+        raise HTTPException(status_code=404, detail="Delivery address not found.")
+    db.addresses.update_many(
+        {"userId": current_user["_id"], "_id": {"$ne": parsed_id}},
+        {"$set": {"isDefault": False}},
+    )
+    db.addresses.update_one(
+        {"_id": parsed_id},
+        {"$set": {"isDefault": True, "updatedAt": datetime.now(timezone.utc)}},
+    )
+    address["isDefault"] = True
+    return {
+        "success": True,
+        "message": "Default delivery address updated.",
+        "address": format_address(address),
+    }
+
+
 @router.delete("/{address_id}")
 def delete_address(
     address_id: str,

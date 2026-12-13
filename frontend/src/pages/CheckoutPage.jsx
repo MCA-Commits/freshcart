@@ -107,9 +107,12 @@ export default function CheckoutPage() {
       return;
     }
 
-    if (paymentMethod === 'UPI' && !upiId.trim()) {
-      setError('Please enter your demo UPI ID (e.g., customer@upi).');
-      return;
+    if (paymentMethod === 'UPI') {
+      const cleanUpi = upiId.trim();
+      if (!/^[a-zA-Z0-9._-]{2,}@[a-zA-Z]{2,}$/.test(cleanUpi)) {
+        setError('Please enter a valid demo UPI ID (e.g., customer@upi).');
+        return;
+      }
     }
 
     setSubmitting(true);

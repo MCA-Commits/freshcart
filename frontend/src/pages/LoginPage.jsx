@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 
@@ -10,9 +10,11 @@ export default function LoginPage() {
   const location = useLocation();
 
   const pendingCartItem = location.state?.pendingCartItem || null;
+  const redirectAfterLogin = location.state?.from || '';
 
   const [isRegister, setIsRegister] = useState(false);
   const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('customer@freshcart.local');
   const [password, setPassword] = useState('Password123!');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -24,6 +26,7 @@ export default function LoginPage() {
     setIsRegister(registerMode);
     if (registerMode) {
       setEmail('');
+      setPhone('');
       setPassword('');
       setConfirmPassword('');
     } else {
@@ -32,13 +35,57 @@ export default function LoginPage() {
     }
   };
 
+  const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+
+  const isValidEmail = (value) => {
+    const cleaned = value.trim();
+    if (!cleaned || cleaned.includes('..') || !EMAIL_REGEX.test(cleaned)) {
+      return false;
+    }
+    const [local, domain] = cleaned.split('@');
+    return (
+      !local.startsWith('.') &&
+      !local.endsWith('.') &&
+      !domain.startsWith('.') &&
+      !domain.endsWith('.')
+    );
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
+    const trimmedEmail = email.trim();
+    const trimmedName = name.trim();
+    const trimmedPhone = phone.replace(/\s+/g, '').trim();
+
+    if (isRegister && trimmedName.length < 2) {
+      setError('Name must be at least 2 characters long.');
+      return;
+    }
+
+    if (isRegister && trimmedPhone && !/^[0-9]{10}$/.test(trimmedPhone)) {
+      setError('Mobile number must be a valid 10-digit number.');
+      return;
+    }
+
+    if (!isValidEmail(trimmedEmail)) {
+      setError('Please enter a valid email address (e.g., name@example.com).');
+      return;
+    }
+
+    if (!password) {
+      setError('Password is required.');
+      return;
+    }
+
     if (isRegister) {
       if (password.length < 8) {
         setError('Password must be at least 8 characters long.');
+        return;
+      }
+      if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/[\d\W_]/.test(password)) {
+        setError('Password must include uppercase, lowercase, and at least one number or symbol.');
         return;
       }
       if (password !== confirmPassword) {
@@ -49,16 +96,23 @@ export default function LoginPage() {
 
     setSubmitting(true);
     try {
+      let signedInUser;
       if (isRegister) {
-        await register(name.trim(), email.trim(), password);
+        signedInUser = await register(trimmedName, trimmedEmail, password, trimmedPhone);
       } else {
-        await login(email.trim(), password);
+        signedInUser = await login(trimmedEmail, password);
       }
 
       if (pendingCartItem?.productId) {
         await addToCart(pendingCartItem.productId, pendingCartItem.quantity || 1);
+        navigate('/cart', { replace: true });
+      } else if (redirectAfterLogin) {
+        navigate(redirectAfterLogin, { replace: true });
+      } else if (signedInUser?.role === 'admin') {
+        navigate('/admin', { replace: true });
+      } else {
+        navigate('/cart', { replace: true });
       }
-      navigate('/cart', { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -103,25 +157,45 @@ export default function LoginPage() {
 
           {!isRegister && (
             <div className="alert alert-light border small py-2 mb-3">
-              <strong>Demo Customer:</strong> <code>customer@freshcart.local</code> /{' '}
-              <code>Password123!</code>
+              <div>
+                <strong>Demo Customer:</strong> <code>customer@freshcart.local</code> /{' '}
+                <code>Password123!</code>
+              </div>
+              <div className="mt-1">
+                <strong>Demo Admin:</strong> <code>admin@freshcart.local</code> /{' '}
+                <code>Admin@1234</code>
+              </div>
             </div>
           )}
 
           {error && <div className="alert alert-danger py-2 small">{error}</div>}
 
-          <form onSubmit={handleSubmit}>
+          <form noValidate onSubmit={handleSubmit}>
             {isRegister && (
-              <div className="mb-3">
-                <label className="form-label">Full Name *</label>
-                <input
-                  type="text"
-                  className="form-control"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                />
-              </div>
+              <>
+                <div className="mb-3">
+                  <label className="form-label">Full Name *</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="mb-3">
+                  <label className="form-label">Mobile Number (10 digits)</label>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    className="form-control"
+                    placeholder="Optional 10-digit mobile number"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                  />
+                </div>
+              </>
             )}
 
             <div className="mb-3">
@@ -146,7 +220,9 @@ export default function LoginPage() {
                 required
               />
               {isRegister && (
-                <div className="form-text">Must be at least 8 characters.</div>
+                <div className="form-text">
+                  At least 8 characters with uppercase, lowercase, and a number or symbol.
+                </div>
               )}
             </div>
 
@@ -174,6 +250,14 @@ export default function LoginPage() {
                     ? 'Login & Add to Cart'
                     : 'Login'}
             </button>
+
+            {!isRegister && (
+              <div className="text-center mt-3 small">
+                <Link to="/forgot-password" className="text-decoration-none text-success">
+                  Forgot password?
+                </Link>
+              </div>
+            )}
           </form>
         </div>
       </div>
