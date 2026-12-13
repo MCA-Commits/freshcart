@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { postJson } from "./api";
 import { PageHeader, StatCard, Status, label, rupees, useApi } from "./common";
 
 const SIZE = 10;
@@ -35,11 +36,64 @@ function Detail({ id, onClose }) {
   );
 }
 
+function CreateAdminDrawer({ onClose }) {
+  const [form, setForm] = useState({ name: "", email: "", phone: "", password: "" });
+  const [statusMsg, setStatusMsg] = useState({ type: "", text: "" });
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e) {
+    e.preventDefault();
+    setStatusMsg({ type: "", text: "" });
+    setBusy(true);
+    try {
+      const res = await postJson("/admins", form);
+      setStatusMsg({ type: "ok", text: `Admin account created for ${res.admin.email}.` });
+      setForm({ name: "", email: "", phone: "", password: "" });
+    } catch (err) {
+      setStatusMsg({ type: "err", text: err.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <aside className="adm-drawer" aria-label="Create admin account">
+      <button className="adm-close" onClick={onClose}>Close</button>
+      <h3>Create Admin Account</h3>
+      <p className="adm-muted">Grant store administrator and inventory access to a team member.</p>
+      {statusMsg.type === "err" && <p className="adm-error">{statusMsg.text}</p>}
+      {statusMsg.type === "ok" && <p className="adm-tag">{statusMsg.text}</p>}
+      <form onSubmit={submit} style={{ display: "grid", gap: "12px", marginTop: "16px" }}>
+        <label style={{ display: "grid", gap: "4px" }}>
+          <span>Full name *</span>
+          <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+        </label>
+        <label style={{ display: "grid", gap: "4px" }}>
+          <span>Email *</span>
+          <input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+        </label>
+        <label style={{ display: "grid", gap: "4px" }}>
+          <span>Mobile (10 digits)</span>
+          <input maxLength={10} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+        </label>
+        <label style={{ display: "grid", gap: "4px" }}>
+          <span>Password *</span>
+          <input type="password" minLength={8} required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+        </label>
+        <button type="submit" className="adm-primary" disabled={busy}>
+          {busy ? "Creating…" : "Create Admin"}
+        </button>
+      </form>
+    </aside>
+  );
+}
+
 export default function Customers({ initialActivity = "all" }) {
   const [search, setSearch] = useState("");
   const [activity, setActivity] = useState(initialActivity);
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState(null);
+  const [creatingAdmin, setCreatingAdmin] = useState(false);
   const { data, error } = useApi(
     `/customers?search=${encodeURIComponent(search)}&activity=${activity}&page=${page}&size=${SIZE}`);
   const totals = useApi("/dashboard?days=7").data?.segments;
@@ -47,7 +101,10 @@ export default function Customers({ initialActivity = "all" }) {
 
   return (
     <>
-      <PageHeader title="Customers" note="Search, filter and open any customer" />
+      <PageHeader title="Customers" note="Search, filter and open any customer">
+        <button className="adm-primary" onClick={() => setCreatingAdmin(true)}>+ Create admin</button>
+      </PageHeader>
+      {creatingAdmin && <CreateAdminDrawer onClose={() => setCreatingAdmin(false)} />}
       <div className="adm-grid adm-four">
         {[["all", "All customers", totals && totals.active + totals.inactive + totals.no_orders, "Registered"],
           ["active", "Active", totals?.active, "Ordered in 30 days"],

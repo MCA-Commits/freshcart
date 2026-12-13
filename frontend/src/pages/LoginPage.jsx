@@ -1,38 +1,44 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 
-export default function LoginPage() {
-  const { login, register } = useAuth();
+export default function LoginPage({ adminMode = false }) {
+  const { login, register, logout } = useAuth();
   const { addToCart } = useCart();
   const navigate = useNavigate();
   const location = useLocation();
 
   const pendingCartItem = location.state?.pendingCartItem || null;
-  const redirectAfterLogin = location.state?.from || '';
+  const redirectAfterLogin = location.state?.from || (adminMode ? '/admin' : '');
+  const isAdminLogin = adminMode || redirectAfterLogin === '/admin';
 
   const [isRegister, setIsRegister] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('customer@freshcart.local');
-  const [password, setPassword] = useState('Password123!');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  useEffect(() => {
+    setError('');
+    setIsRegister(false);
+    setEmail('');
+    setPassword('');
+    setName('');
+    setPhone('');
+    setConfirmPassword('');
+  }, [adminMode]);
+
   const switchTab = (registerMode) => {
     setError('');
     setIsRegister(registerMode);
-    if (registerMode) {
-      setEmail('');
-      setPhone('');
-      setPassword('');
-      setConfirmPassword('');
-    } else {
-      setEmail('customer@freshcart.local');
-      setPassword('Password123!');
-    }
+    setEmail('');
+    setPhone('');
+    setPassword('');
+    setConfirmPassword('');
   };
 
   const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
@@ -97,10 +103,22 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       let signedInUser;
-      if (isRegister) {
+      if (isRegister && !isAdminLogin) {
         signedInUser = await register(trimmedName, trimmedEmail, password, trimmedPhone);
       } else {
         signedInUser = await login(trimmedEmail, password);
+        if (isAdminLogin && signedInUser?.role !== 'admin') {
+          logout();
+          setError('Access denied: this account is not an administrator.');
+          setSubmitting(false);
+          return;
+        }
+        if (!isAdminLogin && signedInUser?.role === 'admin') {
+          logout();
+          setError('Administrator accounts must sign in using the Admin Login page.');
+          setSubmitting(false);
+          return;
+        }
       }
 
       if (pendingCartItem?.productId) {
@@ -123,48 +141,43 @@ export default function LoginPage() {
   return (
     <div className="container pb-5" style={{ maxWidth: '460px' }}>
       <div className="card shadow-sm">
-        <div className="card-header bg-white pt-3 pb-0 border-bottom-0">
-          <ul className="nav nav-tabs nav-fill">
-            <li className="nav-item">
-              <button
-                type="button"
-                className={`nav-link ${!isRegister ? 'active fw-semibold text-success' : 'text-muted'}`}
-                onClick={() => switchTab(false)}
-              >
-                Login
-              </button>
-            </li>
-            <li className="nav-item">
-              <button
-                type="button"
-                className={`nav-link ${isRegister ? 'active fw-semibold text-success' : 'text-muted'}`}
-                onClick={() => switchTab(true)}
-              >
-                Sign Up
-              </button>
-            </li>
-          </ul>
-        </div>
+        {!isAdminLogin && (
+          <div className="card-header bg-white pt-3 pb-0 border-bottom-0">
+            <ul className="nav nav-tabs nav-fill">
+              <li className="nav-item">
+                <button
+                  type="button"
+                  className={`nav-link ${!isRegister ? 'active fw-semibold text-success' : 'text-muted'}`}
+                  onClick={() => switchTab(false)}
+                >
+                  Login
+                </button>
+              </li>
+              <li className="nav-item">
+                <button
+                  type="button"
+                  className={`nav-link ${isRegister ? 'active fw-semibold text-success' : 'text-muted'}`}
+                  onClick={() => switchTab(true)}
+                >
+                  Sign Up
+                </button>
+              </li>
+            </ul>
+          </div>
+        )}
 
         <div className="card-body p-4">
-          <h4 className="mb-3">{isRegister ? 'Create Customer Account' : 'Customer Login'}</h4>
+          <h4 className="mb-3">
+            {isAdminLogin
+              ? 'Admin Login'
+              : isRegister
+                ? 'Create Customer Account'
+                : 'Customer Login'}
+          </h4>
 
           {pendingCartItem && (
             <div className="alert alert-info py-2 small">
               Please log in or sign up to add <strong>{pendingCartItem.name}</strong> to your cart.
-            </div>
-          )}
-
-          {!isRegister && (
-            <div className="alert alert-light border small py-2 mb-3">
-              <div>
-                <strong>Demo Customer:</strong> <code>customer@freshcart.local</code> /{' '}
-                <code>Password123!</code>
-              </div>
-              <div className="mt-1">
-                <strong>Demo Admin:</strong> <code>admin@freshcart.local</code> /{' '}
-                <code>Admin@1234</code>
-              </div>
             </div>
           )}
 
@@ -242,20 +255,31 @@ export default function LoginPage() {
             <button type="submit" className="btn btn-success w-100" disabled={submitting}>
               {submitting
                 ? 'Please wait...'
-                : isRegister
+                : isRegister && !isAdminLogin
                   ? pendingCartItem
                     ? 'Sign Up & Add to Cart'
                     : 'Sign Up'
                   : pendingCartItem
                     ? 'Login & Add to Cart'
-                    : 'Login'}
+                    : isAdminLogin
+                      ? 'Login as Admin'
+                      : 'Login'}
             </button>
 
             {!isRegister && (
-              <div className="text-center mt-3 small">
+              <div className="d-flex justify-content-between mt-3 small">
                 <Link to="/forgot-password" className="text-decoration-none text-success">
                   Forgot password?
                 </Link>
+                {isAdminLogin ? (
+                  <Link to="/login" className="text-decoration-none text-muted">
+                    Customer Login
+                  </Link>
+                ) : (
+                  <Link to="/admin-login" className="text-decoration-none text-muted">
+                    Admin Login
+                  </Link>
+                )}
               </div>
             )}
           </form>

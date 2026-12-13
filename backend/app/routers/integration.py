@@ -65,8 +65,7 @@ def check_password_strength(payload: PasswordStrengthRequest):
     return {"success": True, **details}
 
 
-@router.post("/auth/register", status_code=status.HTTP_201_CREATED)
-def register(payload: RegisterRequest, db: Database = Depends(get_db)):
+def _create_user_account(payload: RegisterRequest, role: str, db: Database) -> dict:
     email = payload.email.strip().lower()
     name = payload.name.strip()
     phone = _clean_optional_phone(payload.phone)
@@ -88,7 +87,7 @@ def register(payload: RegisterRequest, db: Database = Depends(get_db)):
         "email": email,
         "phone": phone,
         "password_hash": hash_password(payload.password),
-        "role": "customer",
+        "role": role,
         "tokenVersion": 0,
         "createdAt": datetime.now(timezone.utc),
     }
@@ -102,6 +101,11 @@ def register(payload: RegisterRequest, db: Database = Depends(get_db)):
         "token": create_access_token(user["_id"], user["role"], user["tokenVersion"]),
         "user": _public_user(user),
     }
+
+
+@router.post("/auth/register", status_code=status.HTTP_201_CREATED)
+def register(payload: RegisterRequest, db: Database = Depends(get_db)):
+    return _create_user_account(payload, "customer", db)
 
 
 @router.post("/auth/login")

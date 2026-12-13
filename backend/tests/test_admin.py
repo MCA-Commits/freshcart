@@ -145,3 +145,41 @@ def test_admin_overview_dashboard_customers_and_reports(admin_client):
     assert export.status_code == 200
     assert "text/csv" in export.headers["content-type"]
     assert "period_start,orders,cancelled,revenue,customers" in export.text
+
+    new_admin = client.post(
+        "/api/admin/admins",
+        headers=headers,
+        json={
+            "name": "Store Manager",
+            "email": "manager@freshcart.local",
+            "phone": "9000000099",
+            "password": "ManagerPassword1!",
+        },
+    )
+    assert new_admin.status_code == 201
+    assert new_admin.json()["admin"]["role"] == "admin"
+
+    # Public admin signup endpoint must NOT exist (admin creation is restricted)
+    public_reg = client.post(
+        "/api/auth/admin/register",
+        json={
+            "name": "Portal Admin",
+            "email": "portaladmin@freshcart.local",
+            "password": "AdminPassword1!",
+        },
+    )
+    assert public_reg.status_code in (404, 405)
+
+    # Customer cannot create an admin via /api/admin/admins
+    assert (
+        client.post(
+            "/api/admin/admins",
+            headers=admin_client["customer_headers"],
+            json={
+                "name": "Fake Admin",
+                "email": "fake@freshcart.local",
+                "password": "ManagerPassword1!",
+            },
+        ).status_code
+        == 403
+    )

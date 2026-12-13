@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query, Response, status
 from pymongo.database import Database
 
+from ..auth import require_admin
 from ..database import get_db
 from ..schemas_inventory import (
     CategoryCreate,
@@ -17,7 +18,11 @@ from ..schemas_inventory import (
 )
 from ..services import inventory_service
 
-router = APIRouter(prefix="/api/inventory", tags=["Inventory"])
+router = APIRouter(
+    prefix="/api/inventory",
+    tags=["Inventory"],
+    dependencies=[Depends(require_admin)],
+)
 Db = Annotated[Database, Depends(get_db)]
 
 

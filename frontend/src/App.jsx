@@ -37,8 +37,8 @@ function CataloguePage() {
   );
 }
 
-function AdminRoute() {
-  const { user, authLoading } = useAuth();
+function AdminRoute({ area = "Admin Dashboard", path = "/admin", children }) {
+  const { user, authLoading, logout } = useAuth();
   if (authLoading) {
     return <PageFallback label="Checking admin session..." />;
   }
@@ -49,11 +49,10 @@ function AdminRoute() {
           <div className="card-body p-4">
             <h4 className="mb-2">Admin Login Required</h4>
             <p className="text-muted small mb-3">
-              Please sign in with an administrator account (demo: <code>admin@freshcart.local</code> /{" "}
-              <code>Admin@1234</code>) to view sales analytics, customer monitoring, and reports.
+              Please sign in with an administrator account to access {area}.
             </p>
-            <Link to="/login" state={{ from: "/admin" }} className="btn btn-success">
-              Go to Login
+            <Link to="/admin-login" state={{ from: path }} className="btn btn-success">
+              Go to Admin Login
             </Link>
           </div>
         </div>
@@ -65,21 +64,42 @@ function AdminRoute() {
       <div className="container py-5" style={{ maxWidth: "520px" }}>
         <div className="alert alert-danger">
           <h5 className="alert-heading">Admin Access Required</h5>
-          <p className="mb-2 small">
-            You are signed in as <strong>{user.email}</strong> ({user.role}). Only administrators can access the Admin Dashboard.
+          <p className="mb-3 small">
+            You are signed in as <strong>{user.email}</strong> ({user.role}). Only administrators can access {area}.
           </p>
-          <Link to="/" className="btn btn-sm btn-outline-danger">
-            Back to Catalogue
-          </Link>
+          <div className="d-flex gap-2">
+            <Link to="/" className="btn btn-sm btn-outline-danger">
+              Back to Catalogue
+            </Link>
+            <Link
+              to="/admin-login"
+              state={{ from: path }}
+              onClick={logout}
+              className="btn btn-sm btn-danger"
+            >
+              Sign Out & Open Admin Login
+            </Link>
+          </div>
         </div>
       </div>
     );
   }
   return (
-    <Suspense fallback={<PageFallback label="Loading Admin Dashboard..." />}>
-      <AdminDashboard />
+    <Suspense fallback={<PageFallback label={`Loading ${area}...`} />}>
+      {children}
     </Suspense>
   );
+}
+
+function CustomerRoute({ children }) {
+  const { user, authLoading } = useAuth();
+  if (authLoading) {
+    return <PageFallback label="Loading FreshCart..." />;
+  }
+  if (user?.role === "admin") {
+    return <Navigate to="/admin" replace />;
+  }
+  return children;
 }
 
 export default function App() {
@@ -89,34 +109,44 @@ export default function App() {
         <CartProvider>
           <Navbar />
           <Routes>
-            <Route path="/" element={<CataloguePage />} />
-            <Route path="/products" element={<CataloguePage />} />
+            <Route path="/" element={<CustomerRoute><CataloguePage /></CustomerRoute>} />
+            <Route path="/products" element={<CustomerRoute><CataloguePage /></CustomerRoute>} />
             <Route
               path="/products/:id"
               element={
-                <Suspense fallback={<PageFallback label="Loading product..." />}>
-                  <ProductDetails />
-                </Suspense>
+                <CustomerRoute>
+                  <Suspense fallback={<PageFallback label="Loading product..." />}>
+                    <ProductDetails />
+                  </Suspense>
+                </CustomerRoute>
               }
             />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/addresses" element={<AddressesPage />} />
-            <Route path="/cart" element={<CartPage />} />
-            <Route path="/checkout" element={<CheckoutPage />} />
-            <Route path="/order-confirmation/:orderId" element={<OrderConfirmationPage />} />
-            <Route path="/orders" element={<MyOrders />} />
-            <Route path="/orders/:id" element={<OrderDetails />} />
-            <Route path="/orders/:id/track" element={<OrderTracking />} />
-            <Route path="/admin" element={<AdminRoute />} />
+            <Route path="/login" element={<CustomerRoute><LoginPage /></CustomerRoute>} />
+            <Route path="/admin-login" element={<LoginPage adminMode />} />
+            <Route path="/forgot-password" element={<CustomerRoute><ForgotPasswordPage /></CustomerRoute>} />
+            <Route path="/reset-password/:token" element={<CustomerRoute><ResetPasswordPage /></CustomerRoute>} />
+            <Route path="/profile" element={<CustomerRoute><ProfilePage /></CustomerRoute>} />
+            <Route path="/addresses" element={<CustomerRoute><AddressesPage /></CustomerRoute>} />
+            <Route path="/cart" element={<CustomerRoute><CartPage /></CustomerRoute>} />
+            <Route path="/checkout" element={<CustomerRoute><CheckoutPage /></CustomerRoute>} />
+            <Route path="/order-confirmation/:orderId" element={<CustomerRoute><OrderConfirmationPage /></CustomerRoute>} />
+            <Route path="/orders" element={<CustomerRoute><MyOrders /></CustomerRoute>} />
+            <Route path="/orders/:id" element={<CustomerRoute><OrderDetails /></CustomerRoute>} />
+            <Route path="/orders/:id/track" element={<CustomerRoute><OrderTracking /></CustomerRoute>} />
+            <Route
+              path="/admin"
+              element={
+                <AdminRoute area="Admin Dashboard" path="/admin">
+                  <AdminDashboard />
+                </AdminRoute>
+              }
+            />
             <Route
               path="/inventory"
               element={
-                <Suspense fallback={<PageFallback label="Loading Inventory Dashboard..." />}>
+                <AdminRoute area="Inventory Dashboard" path="/inventory">
                   <InventoryDashboard />
-                </Suspense>
+                </AdminRoute>
               }
             />
             <Route path="*" element={<Navigate to="/" replace />} />

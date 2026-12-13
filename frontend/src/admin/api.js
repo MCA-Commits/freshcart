@@ -5,8 +5,13 @@ function authHeader() {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-async function request(path) {
-  const response = await fetch(`/api/admin${path}`, { headers: authHeader() });
+async function request(path, options = {}) {
+  const headers = {
+    ...authHeader(),
+    ...(options.body ? { "Content-Type": "application/json" } : {}),
+    ...(options.headers || {}),
+  };
+  const response = await fetch(`/api/admin${path}`, { ...options, headers });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     const msg =
@@ -21,6 +26,8 @@ async function request(path) {
 }
 
 export const getJson = (path) => request(path).then((r) => r.json());
+export const postJson = (path, payload) =>
+  request(path, { method: "POST", body: JSON.stringify(payload) }).then((r) => r.json());
 
 export async function downloadFile(path, filename) {
   const blob = await (await request(path)).blob();
