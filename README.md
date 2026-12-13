@@ -1,229 +1,391 @@
-🛒 FreshCart -- Online Grocery Delivery System
-FreshCart is a full-stack online grocery delivery application designed
-to make everyday grocery shopping convenient. Customers can browse and
-search for grocery products, manage shopping carts, place orders, and
-track deliveries. Administrators manage products, inventory, customers,
-and orders.
+# 🛒 FreshCart – Online Grocery Delivery System
 
-The project uses a six-member modular development approach. Each member
-develops an assigned module on an individual Git feature branch.
-🎯 Project Objectives
-- Provide a convenient online grocery shopping experience.
-- Support customer registration, login, and profile management.
-- Display grocery products with prices, images, and categories.
-- Provide product search, filtering, and sorting.
-- Enable cart management and checkout.
-- Support order history, delivery tracking, and delivery updates.
-- Provide administrative tools for customer, product, and inventory
-  management.
-- Support modular development and integration.
-🛠️ Technology Stack
-  Layer                Technology
-  Frontend             React.js
-Backend              Python FastAPI
-Database             SQL
-API Architecture     REST API
-Version Control      Git
-Repository Hosting   GitHub
-IDE                  Antigravity IDE / Visual Studio Code
-The team allocation guidelines do not identify the specific SQL
-database engine. Confirm the database product and version with the
-team.
+## 📌 Project Overview
 
-👥 Team Members and Module Allocation
-Module 1 -- User Authentication & Profile
-Member 1: Kaviya Manjari
-- User registration and login
-- Logout functionality
-- JWT authentication
-- User profile management
-- Address management
-- Password management
-Branch: feature/user-auth-profile
-Module 2 -- Product Catalogue & Search
-Member 2: Dhivyashree M
-- Product listing and display
-- Product details page
-- Customer-facing category display
-- Product search functionality
-- Filters and sorting
-- Product images
-Branch: feature/product-catalogue-search
-Module 3 -- Shopping Cart & Checkout
-Member 3: Abinithi
-- Add and remove products from the cart
-- Update product quantities
-- Cart management
-- Total price calculation
-- Discount calculation
-- Checkout process
-- Delivery address selection
-Branch: feature/cart-checkout
-Module 4 -- Order & Delivery Management
-Member 4: Keerthana
-- Order creation integration
-- Order history
-- Order details
-- Order status management
-- Delivery tracking
-- Delivery updates
-Branch: feature/order-delivery
-Module 5 -- Admin Dashboard & Customer Management
-Member 5: Divyaashree
-- Admin dashboard UI
-- Total customers and orders overview
-- Sales analytics and charts
-- Customer list and details
-- Customer monitoring
-- Daily, weekly, and monthly reports
-Branch: feature/admin-dashboard
-Module 6 -- Inventory & Product Administration
-Member 6: Anuciya
-- Admin-side product CRUD
-- Add, edit, and delete products
-- Stock quantity management
-- Stock availability updates
-- Low-stock alerts
-- Product expiry tracking
-- Stock history
-- Admin-side category management
-Branch: feature/inventory-management
-🧩 Application Modules
-  Module                              Main responsibility
-  User Authentication & Profile       Registration, login, profile,
-password, and address management
+FreshCart is a full-stack online grocery delivery application developed to simplify the process of purchasing daily groceries through an online platform.
 
-  Product Catalogue & Search          Product display, categories,
-search, filtering, and sorting
+The application allows customers to browse grocery products, search for items, add products to their shopping cart, place orders, and track their deliveries.
 
-  Shopping Cart & Checkout            Cart operations, quantity updates,
-price and discount calculations,
-address selection, and checkout
+An administrator manages the entire product catalogue, inventory, pricing, stock availability, and customer orders.
 
-  Order & Delivery Management         Order integration, order history,
-order status, and delivery updates
+The project uses **React.js, Node.js, Express.js, MongoDB**, and a dedicated **Python FastAPI + MongoDB** inventory service, following a modular development approach with six team members.
 
-  Admin Dashboard & Customer          Dashboard overview, customer
-Management                          management, and sales reports
-Inventory & Product Administration  Product administration, stock
-management, expiry tracking, and
-categories
-🏗️ Project Architecture
-The application is organized into three logical layers:
-1. Presentation layer: React.js provides the customer-facing and
-   administrative interfaces.
-2. Application layer: Python FastAPI handles application logic and
-   REST API requests.
-3. Database layer: SQL stores and manages application data.
-Customer / Administrator
-          |
-          v
-    React.js Frontend
-          |
-          v
-      FastAPI REST API
-          |
-          v
-        SQL Database
-Modules should reuse existing components and APIs rather than
-implementing duplicate functionality.
-🌿 GitHub Collaboration Workflow
-Each team member works only on their assigned feature branch in the
-existing FreshCart repository.
-Branch naming convention
-  Member     Branch
-  Member 1   feature/user-auth-profile
-Member 2   feature/product-catalogue-search
-Member 3   feature/cart-checkout
-Member 4   feature/order-delivery
-Member 5   feature/admin-dashboard
-Member 6   feature/inventory-management
-Create and publish a branch
-Start from the latest main branch:
-git checkout main
-git pull origin main
-Create your assigned branch:
-git checkout -b feature/your-module-name
-Publish it to GitHub:
-git push -u origin feature/your-module-name
-Check the active branch:
+---
+
+## 🎯 Project Objectives
+
+- To provide a convenient online grocery shopping experience.
+- To allow customers to register and securely log in.
+- To display grocery products with prices, images, and categories.
+- To provide search, filtering, and sorting functionality.
+- To enable customers to manage their shopping carts and place orders.
+- To provide order tracking and delivery status updates.
+- To allow only authorized administrators to manage products and inventory.
+- To maintain customer, order, and inventory information using MongoDB.
+
+---
+
+## 🛠️ Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React.js |
+| Markup | HTML5 |
+| Styling | CSS3, Bootstrap |
+| Main Backend | Node.js |
+| Main Backend Framework | Express.js |
+| Inventory Backend | Python |
+| Inventory API Framework | FastAPI |
+| Main Application Database | MongoDB |
+| Main Application ODM | Mongoose |
+| Inventory Database | MongoDB |
+| Inventory Driver | PyMongo |
+| API Architecture | REST API |
+| Authentication | JSON Web Token (JWT) |
+| Password Security | bcrypt |
+| Version Control | Git |
+| Repository Hosting | GitHub |
+| Code Editor | Visual Studio Code |
+
+---
+
+## 👥 Team Members and Module Allocation
+
+The project is divided into six independent modules.
+
+### Module 1: User Authentication & Profile Management
+
+**Responsibilities:**
+- Customer registration.
+- Customer login and logout.
+- Password validation and secure password storage.
+- JWT-based authentication.
+- User profile management.
+- Delivery address management.
+- Role-based authorization.
+
+**Pages:**
+- Registration Page
+- Login Page
+- My Profile
+- Address Management
+
+### Module 2: Product Catalogue & Search Management
+
+**Responsibilities:**
+- Display available grocery products.
+- Organize products into categories.
+- Display product names, descriptions, prices, and images.
+- Search products by name.
+- Filter and sort products.
+- Display offers and discounts.
+- Display product availability.
+
+**Pages:**
+- Homepage
+- Product Listing
+- Product Details
+- Categories
+
+### Module 3: Shopping Cart & Checkout Management
+
+**Responsibilities:**
+- Add products to the shopping cart.
+- Increase or decrease product quantities.
+- Remove products from the cart.
+- Calculate subtotal and total amount.
+- Apply coupon codes.
+- Select delivery addresses.
+- Process checkout.
+- Provide Cash on Delivery and demo UPI payment options.
+
+**Pages:**
+- Shopping Cart
+- Checkout
+- Payment
+- Order Confirmation
+
+### Module 4: Order & Delivery Management
+
+**Responsibilities:**
+- Place customer orders.
+- Generate unique order IDs.
+- Display previous orders.
+- Track order status.
+- Update delivery status.
+- Handle order cancellation.
+- Maintain order history.
+
+**Pages:**
+- My Orders
+- Order Details
+- Order Tracking
+
+### Module 5: Admin Dashboard & Order Management
+
+**Responsibilities:**
+- Secure administrator login.
+- View and manage customer orders.
+- Display sales reports and dashboard statistics.
+
+**Pages:**
+- Admin Login
+- Admin Dashboard
+- Order Management
+
+### Module 6: Inventory & Product Administration (Anuciya)
+
+**Responsibilities:**
+- Add, edit, and delete grocery products.
+- Manage product categories.
+- Update stock quantities and availability.
+- Generate low-stock alerts.
+- Track product expiry dates.
+- Maintain stock movement history.
+
+**Pages:**
+- Product Management
+- Category Management
+- Stock & Availability
+- Low-Stock Alerts
+- Expiry Tracking
+- Stock History
+
+**Implementation:** React admin UI + Python FastAPI inventory API. The current local prototype has no API authentication; add FreshCart administrator authorization before exposing it beyond local development. See [`inventory-management/README.md`](./inventory-management/README.md) for setup and details.
+
+---
+
+## ⚙️ Project Architecture
+
+The application follows a three-tier architecture:
+
+1. **Presentation Layer:** React.js provides the user interface.
+2. **Application Layer:** Node.js and Express.js handle the main application APIs; the inventory module exposes its own Python FastAPI REST API.
+3. **Database Layer:** MongoDB stores the main application data; the inventory service uses its own MongoDB database for products, categories, and embedded stock movements.
+
+### Application Workflow
+
+Customer → React Frontend → Express REST API → MongoDB Database
+
+Admin inventory workflow: React Admin UI → FastAPI inventory API → MongoDB
+
+The inventory API is a separate service boundary within FreshCart. Product and stock changes are persisted by the inventory service and exposed through REST endpoints for the customer catalogue and order modules to consume.
+
+---
+
+## 📂 Main Project Modules
+
+| Module | Description |
+|---|---|
+| Authentication | Handles customer and admin authentication |
+| Products | Manages product display, search, and categories |
+| Cart | Handles shopping cart operations |
+| Checkout | Manages checkout and payment selection |
+| Orders | Manages order placement and tracking |
+| Admin | Manages products, inventory, and orders |
+| Inventory Management | Manages products, categories, stock, expiry, and stock history through FastAPI |
+
+---
+
+## 🚀 Installation and Setup
+
+### Prerequisites
+
+Make sure the following software is installed:
+
+- Node.js
+- npm
+- Python 3.10+
+- MongoDB or MongoDB Atlas account
+- MongoDB Community Server or a MongoDB Atlas cluster
+- Git
+- Visual Studio Code
+
+### Step 1: Clone the Repository
+
+```bash
+git clone <YOUR_GITHUB_REPOSITORY_URL>
+```
+
+### Step 2: Navigate to the Project
+
+```bash
+cd grocery-delivery
+```
+
+### Step 3: Install Frontend Dependencies
+
+```bash
+cd frontend
+npm install
+```
+
+### Step 4: Install Backend Dependencies
+
+Open another terminal:
+
+```bash
+cd backend
+npm install
+```
+
+### Step 5: Configure Environment Variables
+
+Create a `.env` file inside the backend directory.
+
+```env
+PORT=5000
+MONGO_URI=your_mongodb_connection_string
+JWT_SECRET=your_secret_key
+NODE_ENV=development
+```
+
+Do not upload your `.env` file or expose database credentials and secret keys on GitHub.
+
+### Step 6: Start the Backend Server
+
+```bash
+cd backend
+npm run dev
+```
+
+### Step 7: Start the Frontend Server
+
+Open another terminal:
+
+```bash
+cd frontend
+npm run dev
+```
+
+The frontend and backend will run on their configured local development ports.
+
+### Inventory Admin Module
+
+The inventory admin has its own React + FastAPI setup and MongoDB database. Follow the [inventory module setup guide](./inventory-management/README.md) to start it.
+
+---
+
+## 🔐 Security Features
+
+- JWT-based authentication.
+- Secure password hashing using bcrypt.
+- Role-based access control.
+- Protected admin routes.
+- Backend validation of user inputs.
+- Secure management of environment variables.
+- The standalone inventory prototype currently has no authentication; do not expose it beyond local development.
+
+---
+
+## 💳 Payment Options
+
+The application provides demonstration payment options:
+
+- Cash on Delivery (COD).
+- Demo UPI payment.
+
+**Note:** The UPI option is for demonstration purposes only and does not process actual financial transactions.
+
+---
+
+## 🗄️ Database Collections
+
+The main application is expected to maintain the following MongoDB collections:
+
+| Collection | Purpose |
+|---|---|
+| Users | Customer and administrator details |
+| Carts | Customer shopping carts |
+| Orders | Customer order information |
+| Coupons | Discount and coupon information |
+| Addresses | Customer delivery addresses |
+
+The inventory service uses its own MongoDB database with `products` and `categories` collections. Product documents include their stock movement history so quantity changes and history updates remain atomic on a standalone MongoDB server.
+
+---
+
+## 🌿 GitHub Collaboration Workflow
+
+The project is developed collaboratively using Git and GitHub.
+
+Each team member should work on a separate feature branch.
+
+### Create a New Branch
+
+```bash
+git checkout -b feature/module-name
+```
+
+### Check Current Branch
+
+```bash
 git branch
-The asterisk (*) identifies the currently active branch.
-Commit and push changes
-git add .
-git commit -m "Describe the implemented functionality"
-git push
-🎨 UI Design and Page Format
-The common page design, UI format, layout, colours, and navigation will
-be finalized and shared with all team members.
+```
 
-Until the common UI format is finalized:
-- Do not independently change the overall application layout.
-- Do not independently finalize or alter the shared theme, colours, or
-  navigation.
-- Keep module code organized and ready for integration.
-- Reuse existing components wherever possible.
-- Follow the finalized common design once it is shared.
-⚙️ Development Guidelines
-- One member is responsible for one assigned module and one working
-  branch.
-- Work only on your assigned feature branch.
-- Do not commit unfinished work directly to main.
-- Do not push code to another member's branch.
-- Keep frontend, backend, and database responsibilities separated
-  according to the existing project structure.
-- Reuse existing components, APIs, and shared functionality.
-- Coordinate with other members when your module depends on their data
-  or functionality.
-- Avoid duplicate functionality.
-- Do not delete or overwrite existing project files without
-  discussion.
-- Communicate before modifying shared files.
-- Maintain consistent naming conventions.
-- Test your module before pushing changes.
-- Commit work regularly with meaningful commit messages.
-🔄 Integration and Merging
-When a module is ready for integration:
-1. Push completed changes to the assigned feature branch.
-2. Create a Pull Request (PR) from the feature branch to main.
-3. Inform the team before merging.
-4. Review changes and check for integration issues.
-5. Resolve merge conflicts collaboratively.
-6. Merge only after review and approval.
-7. Pull the latest main branch before beginning the next development
-   cycle.
-🔐 Security and Data Handling
-- Use the project's established authentication and authorization
-  mechanisms.
-- Validate user input on the backend.
-- Do not expose passwords, secret keys, or database credentials in
-  source control.
-- Keep environment-specific configuration out of committed files.
-- Apply appropriate authorization checks to protected functionality.
-🚀 Future Enhancements
-Potential future enhancements include:
-- Online payment gateway integration
-- Real-time delivery tracking
-- Email and SMS notifications
-- Customer product reviews and ratings
-- Wishlist functionality
-- Advanced sales analytics
-- Personalized product recommendations
-- Mobile application support
-🎓 Project Information
-  Item                   Details
-  Project Title          FreshCart -- Online Grocery Delivery System
-Project Type           Full-Stack Web Application
-Course                 Master of Computer Applications (MCA)
-Development Approach   Collaborative Modular Development
-Frontend               React.js
-Backend                Python FastAPI
-Database               SQL
-Version Control        Git and GitHub
-👥 Team Collaboration
-FreshCart is developed collaboratively by a six-member team. Each member
-develops and maintains an assigned module on an individual GitHub
-branch. Modules are integrated after review and approval to deliver one
-complete online grocery delivery application.
-📄 License
+### Add Changes
+
+```bash
+git add .
+```
+
+### Commit Changes
+
+```bash
+git commit -m "Add module functionality"
+```
+
+### Push Changes to GitHub
+
+```bash
+git push origin feature/module-name
+```
+
+### Merge Changes
+
+1. Open the GitHub repository.
+2. Create a Pull Request.
+3. Review the changes.
+4. Resolve any merge conflicts.
+5. Merge into the main branch.
+
+**Important:** Do not directly push unfinished code to the main branch. Test your changes before creating a Pull Request.
+
+---
+
+## 🔮 Future Enhancements
+
+- Online payment gateway integration.
+- Real-time delivery tracking.
+- Email and SMS notifications.
+- Customer product reviews and ratings.
+- Wishlist functionality.
+- Advanced sales analytics.
+- Personalized product recommendations.
+- Mobile application support.
+
+---
+
+## 🎓 Project Information
+
+**Project Title:** FreshCart – Online Grocery Delivery System
+
+**Project Type:** Full-Stack Web Application
+
+**Course:** Master of Computer Applications (MCA)
+
+**Development Approach:** Collaborative Modular Development
+
+**Version Control:** Git and GitHub
+
+---
+
+## 👨‍💻 Team
+
+Developed collaboratively by a six-member team as part of an academic full-stack web development project.
+
+---
+
+## 📄 License
+
 This project is developed for academic and educational purposes.

@@ -1,0 +1,12 @@
+{
+  "name": "freshcart",
+  "private": true,
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace freshcart-frontend",
+    "build": "npm run build --workspace freshcart-frontend",
+    "preview": "npm run preview --workspace freshcart-frontend"
+  }
+}
