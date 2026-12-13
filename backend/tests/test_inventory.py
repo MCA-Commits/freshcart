@@ -7,8 +7,8 @@ from fastapi.testclient import TestClient
 
 os.environ["JWT_SECRET"] = "test_jwt_secret_at_least_32_bytes_long!"
 
-from app.auth import create_access_token, hash_password  # noqa: E402
-from app.database import get_db  # noqa: E402
+from app.middleware.auth import create_access_token, hash_password  # noqa: E402
+from app.config.database import get_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.services.inventory_service import sync_catalogue_to_inventory  # noqa: E402
 

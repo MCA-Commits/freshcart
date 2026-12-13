@@ -6,7 +6,7 @@ import mongomock
 from bson import ObjectId
 from fastapi.testclient import TestClient
 
-from app.catalogue_db import get_products_collection
+from app.models.product_model import get_products_collection
 from app.main import app
 from app import product_seed
 from app.services import inventory_stock
@@ -159,7 +159,7 @@ def test_sample_seed_migrates_demo_products_once_and_keeps_custom_products(monke
     assert migrated["productName"] == "Kashmiri Apples"
     assert migrated["price"] == 220
     assert collection.find_one({"sku": "CUSTOM-001"})["productName"] == "Custom Grocery"
-    assert collection.count_documents({}) == 27
+    assert collection.count_documents({}) == 37
 
     collection.update_one({"sku": "FRU-APL-001"}, {"$set": {"price": 250}})
     product_seed.ensure_sample_products()

@@ -1,5 +1,5 @@
 from pymongo.collection import Collection
-from .database import get_database
+from ..config.database import get_database
 
 
 def get_products_collection() -> Collection:

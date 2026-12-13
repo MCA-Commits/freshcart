@@ -8,7 +8,7 @@ from fastapi import Depends, HTTPException
 from pymongo import ASCENDING, DESCENDING, MongoClient, ReturnDocument
 from pymongo.database import Database
 
-from .config import get_settings
+from .settings import get_settings
 
 _client: MongoClient | None = None
 

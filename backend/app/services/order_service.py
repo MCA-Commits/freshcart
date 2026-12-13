@@ -8,7 +8,7 @@ from pymongo import ReturnDocument
 from pymongo.database import Database
 from pymongo.errors import DuplicateKeyError
 
-from ..database import (
+from ..config.database import (
     decrement_product_stock,
     find_product_by_id,
     is_product_sellable,

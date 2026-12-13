@@ -1,12 +1,9 @@
-from typing import Optional
-
-from fastapi import APIRouter, Depends, Header, Response, status
+"""Checkout workflow controller."""
+from fastapi import Response, status
 from fastapi.responses import JSONResponse
 from pymongo.database import Database
 
-from ..auth import get_current_user
-from ..database import get_db
-from ..schemas import PlaceOrderRequest
+from ..models.schemas import PlaceOrderRequest
 from ..services.order_service import (
     CheckoutError,
     create_order_from_checkout,
@@ -14,14 +11,8 @@ from ..services.order_service import (
 )
 from ..services.pricing_service import get_or_create_cart, sync_and_format_cart
 
-router = APIRouter(prefix="/api/checkout", tags=["Checkout"])
 
-
-@router.get("/summary")
-def get_checkout_summary(
-    current_user: dict = Depends(get_current_user),
-    db: Database = Depends(get_db),
-):
+def get_checkout_summary(current_user: dict, db: Database) -> dict:
     user_id = current_user["_id"]
     cart = get_or_create_cart(db, user_id)
     addresses = db.addresses.find({"userId": user_id}).sort([
@@ -35,15 +26,12 @@ def get_checkout_summary(
     }
 
 
-@router.post("/place-order")
 def place_order(
     payload: PlaceOrderRequest,
     response: Response,
-    idempotency_key_header: Optional[str] = Header(
-        default=None, alias="Idempotency-Key"
-    ),
-    current_user: dict = Depends(get_current_user),
-    db: Database = Depends(get_db),
+    idempotency_key_header: str | None,
+    current_user: dict,
+    db: Database,
 ):
     effective_key = idempotency_key_header or payload.idempotencyKey
     try:

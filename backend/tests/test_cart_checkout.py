@@ -9,7 +9,7 @@ os.environ["JWT_SECRET"] = "test_jwt_secret_at_least_32_bytes_long!"
 os.environ["FREE_DELIVERY_THRESHOLD"] = "500"
 os.environ["STANDARD_DELIVERY_CHARGE"] = "40"
 
-from app.database import get_db  # noqa: E402
+from app.config.database import get_db  # noqa: E402
 from app.main import app  # noqa: E402
 
 mongo_client = mongomock.MongoClient(tz_aware=True)

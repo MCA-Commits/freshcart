@@ -1,20 +1,14 @@
+"""Order Management & Delivery Tracking controller."""
 import re
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import HTTPException
 from pymongo import ReturnDocument
 from pymongo.database import Database
 
-from ..auth import get_current_user
-from ..database import get_db, parse_object_id, restore_product_stock
-from ..schemas import CancelOrderRequest, UpdateOrderStatusRequest
-from ..services.order_service import (
-    ORDER_STATUSES,
-    STATUS_TRANSITIONS,
-    format_order,
-)
-
-router = APIRouter(prefix="/api/orders", tags=["Orders"])
+from ..config.database import parse_object_id, restore_product_stock
+from ..models.schemas import CancelOrderRequest, UpdateOrderStatusRequest
+from ..services.order_service import ORDER_STATUSES, STATUS_TRANSITIONS, format_order
 
 
 def _can_access(order: dict, current_user: dict) -> bool:
@@ -26,25 +20,22 @@ def _can_access(order: dict, current_user: dict) -> bool:
 
 def _require_access(order: dict, current_user: dict) -> None:
     if not _can_access(order, current_user):
-        raise HTTPException(
-            status_code=403, detail="You are not allowed to access this order."
-        )
+        raise HTTPException(status_code=403, detail="You are not allowed to access this order.")
 
 
-@router.get("/my-orders")
 def get_my_orders(
-    status: str | None = None,
-    orderId: str | None = None,
-    page: int = Query(default=1, ge=1),
-    limit: int = Query(default=10, ge=1, le=50),
-    current_user: dict = Depends(get_current_user),
-    db: Database = Depends(get_db),
-):
+    status: str | None,
+    order_id: str | None,
+    page: int,
+    limit: int,
+    current_user: dict,
+    db: Database,
+) -> dict:
     query: dict = {"userId": current_user["_id"]}
     if status:
         query["orderStatus"] = status
-    if orderId:
-        query["orderId"] = {"$regex": re.escape(orderId), "$options": "i"}
+    if order_id:
+        query["orderId"] = {"$regex": re.escape(order_id), "$options": "i"}
     total = db.orders.count_documents(query)
     orders = db.orders.find(query).sort("createdAt", -1).skip((page - 1) * limit).limit(limit)
     return {
@@ -58,16 +49,8 @@ def get_my_orders(
     }
 
 
-@router.get("/history")
-def get_order_history(
-    page: int = Query(default=1, ge=1),
-    limit: int = Query(default=10, ge=1, le=50),
-    current_user: dict = Depends(get_current_user),
-    db: Database = Depends(get_db),
-):
-    query = {} if current_user.get("role") in ("admin", "delivery") else {
-        "userId": current_user["_id"]
-    }
+def get_order_history(page: int, limit: int, current_user: dict, db: Database) -> dict:
+    query = {} if current_user.get("role") in ("admin", "delivery") else {"userId": current_user["_id"]}
     total = db.orders.count_documents(query)
     orders = db.orders.find(query).sort("createdAt", -1).skip((page - 1) * limit).limit(limit)
     return {
@@ -81,12 +64,7 @@ def get_order_history(
     }
 
 
-@router.get("/{order_id}/track")
-def track_order(
-    order_id: str,
-    current_user: dict = Depends(get_current_user),
-    db: Database = Depends(get_db),
-):
+def track_order(order_id: str, current_user: dict, db: Database) -> dict:
     order = db.orders.find_one({"_id": parse_object_id(order_id, "order ID")})
     if not order:
         raise HTTPException(status_code=404, detail="Order not found.")
@@ -105,12 +83,7 @@ def track_order(
     }
 
 
-@router.get("/{order_id}")
-def get_order(
-    order_id: str,
-    current_user: dict = Depends(get_current_user),
-    db: Database = Depends(get_db),
-):
+def get_order(order_id: str, current_user: dict, db: Database) -> dict:
     order = db.orders.find_one({"_id": parse_object_id(order_id, "order ID")})
     if not order:
         raise HTTPException(status_code=404, detail="Order not found.")
@@ -125,13 +98,7 @@ def get_order(
     return formatted
 
 
-@router.patch("/{order_id}/cancel")
-def cancel_order(
-    order_id: str,
-    payload: CancelOrderRequest,
-    current_user: dict = Depends(get_current_user),
-    db: Database = Depends(get_db),
-):
+def cancel_order(order_id: str, payload: CancelOrderRequest, current_user: dict, db: Database) -> dict:
     parsed_id = parse_object_id(order_id, "order ID")
     order = db.orders.find_one({"_id": parsed_id})
     if not order:
@@ -169,13 +136,9 @@ def cancel_order(
     return format_order(updated)
 
 
-@router.patch("/{order_id}/status")
 def update_order_status(
-    order_id: str,
-    payload: UpdateOrderStatusRequest,
-    current_user: dict = Depends(get_current_user),
-    db: Database = Depends(get_db),
-):
+    order_id: str, payload: UpdateOrderStatusRequest, current_user: dict, db: Database
+) -> dict:
     if current_user.get("role") not in ("admin", "delivery"):
         raise HTTPException(status_code=403, detail="Insufficient permissions.")
     if payload.status not in ORDER_STATUSES:

@@ -6,8 +6,8 @@ from bson import ObjectId
 from pymongo.database import Database
 from pymongo import ReturnDocument
 
-from ..config import get_settings
-from ..database import find_products_by_ids, is_product_sellable
+from ..config.settings import get_settings
+from ..config.database import find_products_by_ids, is_product_sellable
 
 
 def round_currency(value: float) -> float:

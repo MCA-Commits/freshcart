@@ -1,12 +1,13 @@
-"""Inventory Management REST API under /api/inventory backed by MongoDB."""
+"""Inventory Management routes (admin role required)."""
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Response, status
 from pymongo.database import Database
 
-from ..auth import require_admin
-from ..database import get_db
-from ..schemas_inventory import (
+from ..config.database import get_db
+from ..controllers import inventory_controller
+from ..middleware.auth import require_admin
+from ..models.inventory_schemas import (
     CategoryCreate,
     CategoryRead,
     CategoryUpdate,
@@ -16,7 +17,6 @@ from ..schemas_inventory import (
     StockAdjustment,
     StockMovementRead,
 )
-from ..services import inventory_service
 
 router = APIRouter(
     prefix="/api/inventory",
@@ -36,7 +36,7 @@ def get_products(
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
 ) -> list[InventoryProductRead]:
-    return inventory_service.list_products(
+    return inventory_controller.list_products(
         database, q, category_id, stock_status, include_archived, limit, offset
     )
 
@@ -47,12 +47,12 @@ def get_products(
     status_code=status.HTTP_201_CREATED,
 )
 def post_product(payload: InventoryProductCreate, database: Db) -> InventoryProductRead:
-    return inventory_service.create_product(database, payload.model_dump())
+    return inventory_controller.create_product(payload, database)
 
 
 @router.get("/products/{product_id}", response_model=InventoryProductRead)
 def get_product(product_id: str, database: Db) -> InventoryProductRead:
-    return inventory_service.get_product(database, product_id)
+    return inventory_controller.get_product(product_id, database)
 
 
 @router.patch("/products/{product_id}", response_model=InventoryProductRead)
@@ -61,20 +61,17 @@ def patch_product(
     payload: InventoryProductUpdate,
     database: Db,
 ) -> InventoryProductRead:
-    return inventory_service.update_product(
-        database, product_id, payload.model_dump(exclude_unset=True)
-    )
+    return inventory_controller.update_product(product_id, payload, database)
 
 
 @router.delete("/products/{product_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_product(product_id: str, database: Db) -> Response:
-    inventory_service.archive_product(database, product_id)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    return inventory_controller.archive_product(product_id, database)
 
 
 @router.get("/categories", response_model=list[CategoryRead])
 def get_categories(database: Db) -> list[CategoryRead]:
-    return inventory_service.list_categories(database)
+    return inventory_controller.list_categories(database)
 
 
 @router.post(
@@ -83,7 +80,7 @@ def get_categories(database: Db) -> list[CategoryRead]:
     status_code=status.HTTP_201_CREATED,
 )
 def post_category(payload: CategoryCreate, database: Db) -> CategoryRead:
-    return inventory_service.create_category(database, payload.model_dump())
+    return inventory_controller.create_category(payload, database)
 
 
 @router.patch("/categories/{category_id}", response_model=CategoryRead)
@@ -92,20 +89,17 @@ def patch_category(
     payload: CategoryUpdate,
     database: Db,
 ) -> CategoryRead:
-    return inventory_service.update_category(
-        database, category_id, payload.model_dump(exclude_unset=True)
-    )
+    return inventory_controller.update_category(category_id, payload, database)
 
 
 @router.delete("/categories/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
 def remove_category(category_id: str, database: Db) -> Response:
-    inventory_service.delete_category(database, category_id)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    return inventory_controller.delete_category(category_id, database)
 
 
 @router.get("/stock/alerts", response_model=list[InventoryProductRead])
 def get_low_stock(database: Db) -> list[InventoryProductRead]:
-    return inventory_service.list_low_stock(database)
+    return inventory_controller.list_low_stock(database)
 
 
 @router.get("/expiry", response_model=list[InventoryProductRead])
@@ -113,7 +107,7 @@ def get_expiring_products(
     database: Db,
     days: int = Query(default=30, ge=0, le=365),
 ) -> list[InventoryProductRead]:
-    return inventory_service.list_expiring(database, days)
+    return inventory_controller.list_expiring(database, days)
 
 
 @router.patch("/products/{product_id}/stock", response_model=InventoryProductRead)
@@ -122,9 +116,7 @@ def patch_stock(
     payload: StockAdjustment,
     database: Db,
 ) -> InventoryProductRead:
-    return inventory_service.adjust_stock(
-        database, product_id, payload.quantity_change, payload.reason
-    )
+    return inventory_controller.adjust_stock(product_id, payload, database)
 
 
 @router.get("/stock/history", response_model=list[StockMovementRead])
@@ -134,4 +126,4 @@ def get_stock_history(
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
 ) -> list[StockMovementRead]:
-    return inventory_service.list_stock_history(database, product_id, limit, offset)
+    return inventory_controller.list_stock_history(database, product_id, limit, offset)

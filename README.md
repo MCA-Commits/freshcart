@@ -307,13 +307,18 @@ Potential future enhancements include:
 
 ```text
 freshcart/
-├── backend/                  # Single Python FastAPI backend (port 8000)
+├── backend/                  # Python FastAPI backend (MVC architecture, port 8000)
 │   ├── app/
 │   │   ├── main.py           # App entrypoint, CORS, exception handlers, startup seeding
-│   │   ├── auth.py           # JWT auth, password strength, bcrypt/PBKDF2, admin guard
-│   │   ├── database.py       # MongoDB connection, indexes, shared stock/product helpers
-│   │   ├── routers/          # integration (auth), products, cart, addresses, checkout, orders, admin, inventory
-│   │   └── services/         # pricing_service, order_service, admin_service, inventory_service
+│   │   ├── config/           # Environment settings & MongoDB connection/indexes
+│   │   ├── middleware/       # JWT auth, password validation, admin role guard
+│   │   ├── models/           # Pydantic schemas & MongoDB product collection models
+│   │   ├── controllers/      # Request/response controllers per module
+│   │   ├── routes/           # FastAPI APIRouter endpoint definitions (auth, products, cart, addresses, checkout, orders, admin, inventory)
+│   │   ├── services/         # Business logic (pricing, orders, admin analytics, inventory sync)
+│   │   ├── seed.py           # Initial customer/admin/coupon seeding
+│   │   ├── product_seed.py   # 36 curated Indian grocery items with images
+│   │   └── create_admin.py   # CLI tool to create/promote admin accounts
 │   ├── tests/                # Pytest test suites
 │   ├── .env.example
 │   └── requirements.txt

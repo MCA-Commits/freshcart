@@ -6,17 +6,17 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from .database import get_database, init_db
+from .config.database import get_database, init_db
 from .product_seed import ensure_sample_products
-from .routers import (
-    addresses,
-    admin,
-    cart,
-    checkout,
-    integration,
-    inventory,
-    orders,
-    products,
+from .routes import (
+    address_routes,
+    admin_routes,
+    auth_routes,
+    cart_routes,
+    checkout_routes,
+    inventory_routes,
+    order_routes,
+    product_routes,
 )
 from .seed import seed_database
 from .services.inventory_service import sync_catalogue_to_inventory
@@ -91,11 +91,11 @@ def health_check():
     }
 
 
-app.include_router(cart.router)
-app.include_router(addresses.router)
-app.include_router(checkout.router)
-app.include_router(integration.router)
-app.include_router(orders.router)
-app.include_router(products.router)
-app.include_router(admin.router)
-app.include_router(inventory.router)
+app.include_router(cart_routes.router)
+app.include_router(address_routes.router)
+app.include_router(checkout_routes.router)
+app.include_router(auth_routes.router)
+app.include_router(order_routes.router)
+app.include_router(product_routes.router)
+app.include_router(admin_routes.router)
+app.include_router(inventory_routes.router)

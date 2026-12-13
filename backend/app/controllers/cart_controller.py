@@ -1,48 +1,24 @@
+"""Shopping Cart and Coupon controller."""
 from datetime import datetime, timezone
 
-from bson import ObjectId
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import HTTPException
 from pymongo.database import Database
 
-from ..auth import get_current_user
-from ..database import (
-    find_product_by_id,
-    get_db,
-    is_product_sellable,
-    parse_object_id,
-)
-from ..schemas import AddCartItemRequest, ApplyCouponRequest, UpdateCartQuantityRequest
+from ..config.database import find_product_by_id, is_product_sellable, parse_object_id
+from ..models.schemas import AddCartItemRequest, ApplyCouponRequest, UpdateCartQuantityRequest
 from ..services.pricing_service import (
     get_or_create_cart,
     sync_and_format_cart,
     validate_and_compute_coupon,
 )
 
-router = APIRouter(prefix="/api/cart", tags=["Cart"])
 
-
-def _is_available(product: dict) -> bool:
-    return bool(product.get("isAvailable", product.get("available", True)))
-
-
-@router.get("")
-def get_cart(
-    current_user: dict = Depends(get_current_user),
-    db: Database = Depends(get_db),
-):
+def get_cart(current_user: dict, db: Database) -> dict:
     cart = get_or_create_cart(db, current_user["_id"])
-    return {
-        "success": True,
-        "cart": sync_and_format_cart(db, cart, current_user["_id"]),
-    }
+    return {"success": True, "cart": sync_and_format_cart(db, cart, current_user["_id"])}
 
 
-@router.post("/items")
-def add_to_cart(
-    payload: AddCartItemRequest,
-    current_user: dict = Depends(get_current_user),
-    db: Database = Depends(get_db),
-):
+def add_to_cart(payload: AddCartItemRequest, current_user: dict, db: Database) -> dict:
     product_id = parse_object_id(payload.productId, "product ID")
     product = find_product_by_id(db, product_id)
     if not product:
@@ -87,21 +63,13 @@ def add_to_cart(
     }
 
 
-@router.patch("/items/{product_id}")
 def update_cart_item_quantity(
-    product_id: str,
-    payload: UpdateCartQuantityRequest,
-    current_user: dict = Depends(get_current_user),
-    db: Database = Depends(get_db),
-):
+    product_id: str, payload: UpdateCartQuantityRequest, current_user: dict, db: Database
+) -> dict:
     parsed_product_id = parse_object_id(product_id, "product ID")
     cart = get_or_create_cart(db, current_user["_id"])
     item = next(
-        (
-            item
-            for item in cart.get("items", [])
-            if item["productId"] == parsed_product_id
-        ),
+        (entry for entry in cart.get("items", []) if entry["productId"] == parsed_product_id),
         None,
     )
     if not item:
@@ -112,9 +80,7 @@ def update_cart_item_quantity(
         raise HTTPException(status_code=400, detail=reason or "This product is no longer available.")
     prod_name = product.get("name") or product.get("productName") or "Product"
     if product.get("stock", 0) <= 0:
-        raise HTTPException(
-            status_code=400, detail=f"{prod_name} is currently out of stock."
-        )
+        raise HTTPException(status_code=400, detail=f"{prod_name} is currently out of stock.")
     if payload.quantity > product["stock"]:
         raise HTTPException(
             status_code=400,
@@ -133,18 +99,10 @@ def update_cart_item_quantity(
     }
 
 
-@router.delete("/items/{product_id}")
-def remove_cart_item(
-    product_id: str,
-    current_user: dict = Depends(get_current_user),
-    db: Database = Depends(get_db),
-):
+def remove_cart_item(product_id: str, current_user: dict, db: Database) -> dict:
     parsed_product_id = parse_object_id(product_id, "product ID")
     cart = get_or_create_cart(db, current_user["_id"])
-    items = [
-        item for item in cart.get("items", [])
-        if item["productId"] != parsed_product_id
-    ]
+    items = [item for item in cart.get("items", []) if item["productId"] != parsed_product_id]
     if len(items) == len(cart.get("items", [])):
         raise HTTPException(status_code=404, detail="Product not found in your cart.")
     db.carts.update_one(
@@ -159,19 +117,11 @@ def remove_cart_item(
     }
 
 
-@router.delete("")
-def clear_cart(
-    current_user: dict = Depends(get_current_user),
-    db: Database = Depends(get_db),
-):
+def clear_cart(current_user: dict, db: Database) -> dict:
     cart = get_or_create_cart(db, current_user["_id"])
     db.carts.update_one(
         {"_id": cart["_id"]},
-        {"$set": {
-            "items": [],
-            "appliedCouponCode": None,
-            "updatedAt": datetime.now(timezone.utc),
-        }},
+        {"$set": {"items": [], "appliedCouponCode": None, "updatedAt": datetime.now(timezone.utc)}},
     )
     cart.update({"items": [], "appliedCouponCode": None})
     return {
@@ -181,16 +131,9 @@ def clear_cart(
     }
 
 
-@router.get("/coupons")
-def get_available_coupons(
-    current_user: dict = Depends(get_current_user),
-    db: Database = Depends(get_db),
-):
+def get_available_coupons(db: Database) -> dict:
     now = datetime.now(timezone.utc)
-    coupons = db.coupons.find({
-        "isActive": True,
-        "expiresAt": {"$gt": now},
-    }).sort("minOrderAmount", 1)
+    coupons = db.coupons.find({"isActive": True, "expiresAt": {"$gt": now}}).sort("minOrderAmount", 1)
     return {
         "success": True,
         "coupons": [
@@ -208,27 +151,17 @@ def get_available_coupons(
     }
 
 
-@router.post("/apply-coupon")
-def apply_coupon(
-    payload: ApplyCouponRequest,
-    current_user: dict = Depends(get_current_user),
-    db: Database = Depends(get_db),
-):
+def apply_coupon(payload: ApplyCouponRequest, current_user: dict, db: Database) -> dict:
     code = payload.code.strip().upper()
     if not code:
         raise HTTPException(status_code=400, detail="Please enter a coupon code.")
-
     cart = get_or_create_cart(db, current_user["_id"])
     if not cart.get("items"):
-        raise HTTPException(
-            status_code=400, detail="Add items to your cart before applying a coupon."
-        )
+        raise HTTPException(status_code=400, detail="Add items to your cart before applying a coupon.")
     current_code = cart.get("appliedCouponCode")
     if current_code:
         if current_code == code:
-            raise HTTPException(
-                status_code=400, detail=f"Coupon {code} is already applied to your cart."
-            )
+            raise HTTPException(status_code=400, detail=f"Coupon {code} is already applied to your cart.")
         raise HTTPException(
             status_code=400,
             detail=f"Coupon {current_code} is already applied. Remove it before applying another coupon.",
@@ -242,10 +175,7 @@ def apply_coupon(
     if not valid or not coupon:
         raise HTTPException(status_code=400, detail=reason or "Invalid coupon code.")
 
-    db.carts.update_one(
-        {"_id": cart["_id"]},
-        {"$set": {"appliedCouponCode": coupon["code"]}},
-    )
+    db.carts.update_one({"_id": cart["_id"]}, {"$set": {"appliedCouponCode": coupon["code"]}})
     cart["appliedCouponCode"] = coupon["code"]
     formatted = sync_and_format_cart(db, cart, current_user["_id"])
     return {
@@ -255,15 +185,9 @@ def apply_coupon(
     }
 
 
-@router.delete("/remove-coupon")
-def remove_coupon(
-    current_user: dict = Depends(get_current_user),
-    db: Database = Depends(get_db),
-):
+def remove_coupon(current_user: dict, db: Database) -> dict:
     cart = get_or_create_cart(db, current_user["_id"])
-    db.carts.update_one(
-        {"_id": cart["_id"]}, {"$set": {"appliedCouponCode": None}}
-    )
+    db.carts.update_one({"_id": cart["_id"]}, {"$set": {"appliedCouponCode": None}})
     cart["appliedCouponCode"] = None
     return {
         "success": True,

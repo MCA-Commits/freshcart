@@ -11,8 +11,8 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pymongo.database import Database
 
-from .config import get_settings
-from .database import get_db
+from ..config.settings import get_settings
+from ..config.database import get_db
 
 bearer_scheme = HTTPBearer(auto_error=False)
 

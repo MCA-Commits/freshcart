@@ -4,8 +4,8 @@ from datetime import datetime, timezone
 
 from pymongo.errors import DuplicateKeyError
 
-from .auth import hash_password, is_valid_email, validate_password_strength
-from .database import get_database, init_db
+from .middleware.auth import hash_password, is_valid_email, validate_password_strength
+from .config.database import get_database, init_db
 
 
 def create_or_promote_admin(name: str, email: str, password: str, phone: str = "") -> str:

@@ -1,29 +1,27 @@
+"""Authentication, profile, password, and public product listing controller."""
 import hashlib
 import os
 import re
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from bson import ObjectId
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 from pymongo import ReturnDocument
-from pymongo.errors import DuplicateKeyError
 from pymongo.database import Database
+from pymongo.errors import DuplicateKeyError
 
-from ..auth import (
-    bearer_scheme,
+from ..config.database import to_float
+from ..middleware.auth import (
     create_access_token,
     decode_token,
-    get_current_user,
     hash_password,
     is_valid_email,
     password_strength_details,
     validate_password_strength,
     verify_password,
 )
-from ..database import get_db, to_float
-from ..schemas import (
+from ..models.schemas import (
     ChangePasswordRequest,
     ForgotPasswordRequest,
     LoginRequest,
@@ -33,11 +31,10 @@ from ..schemas import (
     ResetPasswordRequest,
 )
 
-router = APIRouter(prefix="/api", tags=["Authentication and catalogue"])
 PHONE_REGEX = re.compile(r"^[0-9]{10}$")
 
 
-def _public_user(user: dict) -> dict:
+def public_user(user: dict) -> dict:
     created = user.get("createdAt")
     return {
         "id": str(user["_id"]),
@@ -59,20 +56,16 @@ def _clean_optional_phone(phone: str) -> str:
     return cleaned
 
 
-@router.post("/auth/password-strength")
-def check_password_strength(payload: PasswordStrengthRequest):
-    details = password_strength_details(payload.password, payload.email, payload.name)
-    return {"success": True, **details}
+def check_password_strength(payload: PasswordStrengthRequest) -> dict:
+    return {"success": True, **password_strength_details(payload.password, payload.email, payload.name)}
 
 
-def _create_user_account(payload: RegisterRequest, role: str, db: Database) -> dict:
+def register_customer(payload: RegisterRequest, db: Database) -> dict:
     email = payload.email.strip().lower()
     name = payload.name.strip()
     phone = _clean_optional_phone(payload.phone)
     if len(name) < 2:
-        raise HTTPException(
-            status_code=400, detail="Name must be at least 2 characters long."
-        )
+        raise HTTPException(status_code=400, detail="Name must be at least 2 characters long.")
     if not is_valid_email(email):
         raise HTTPException(
             status_code=400,
@@ -87,7 +80,7 @@ def _create_user_account(payload: RegisterRequest, role: str, db: Database) -> d
         "email": email,
         "phone": phone,
         "password_hash": hash_password(payload.password),
-        "role": role,
+        "role": "customer",
         "tokenVersion": 0,
         "createdAt": datetime.now(timezone.utc),
     }
@@ -99,17 +92,11 @@ def _create_user_account(payload: RegisterRequest, role: str, db: Database) -> d
     return {
         "success": True,
         "token": create_access_token(user["_id"], user["role"], user["tokenVersion"]),
-        "user": _public_user(user),
+        "user": public_user(user),
     }
 
 
-@router.post("/auth/register", status_code=status.HTTP_201_CREATED)
-def register(payload: RegisterRequest, db: Database = Depends(get_db)):
-    return _create_user_account(payload, "customer", db)
-
-
-@router.post("/auth/login")
-def login(payload: LoginRequest, db: Database = Depends(get_db)):
+def login_user(payload: LoginRequest, db: Database) -> dict:
     email = payload.email.strip().lower()
     if not is_valid_email(email):
         raise HTTPException(
@@ -128,15 +115,11 @@ def login(payload: LoginRequest, db: Database = Depends(get_db)):
         "token": create_access_token(
             user["_id"], user.get("role", "customer"), user.get("tokenVersion", 0)
         ),
-        "user": _public_user(user),
+        "user": public_user(user),
     }
 
 
-@router.post("/auth/logout")
-def logout(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
-    db: Database = Depends(get_db),
-):
+def logout_user(credentials: HTTPAuthorizationCredentials | None, db: Database) -> dict:
     if credentials and credentials.scheme.lower() == "bearer":
         try:
             payload = decode_token(credentials.credentials)
@@ -158,8 +141,7 @@ def logout(
     return {"success": True, "message": "Logged out."}
 
 
-@router.post("/auth/forgot-password")
-def forgot_password(payload: ForgotPasswordRequest, db: Database = Depends(get_db)):
+def forgot_password(payload: ForgotPasswordRequest, db: Database) -> dict:
     email = payload.email.strip().lower()
     if not is_valid_email(email):
         raise HTTPException(
@@ -191,22 +173,14 @@ def forgot_password(payload: ForgotPasswordRequest, db: Database = Depends(get_d
     return response
 
 
-@router.post("/auth/reset-password/{token}")
-def reset_password(
-    token: str,
-    payload: ResetPasswordRequest,
-    db: Database = Depends(get_db),
-):
+def reset_password(token: str, payload: ResetPasswordRequest, db: Database) -> dict:
     token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
     now = datetime.now(timezone.utc)
     user = db.users.find_one(
         {"resetTokenHash": token_hash, "resetTokenExpiresAt": {"$gt": now}}
     )
     if not user:
-        raise HTTPException(
-            status_code=400,
-            detail="Reset link is invalid or has expired.",
-        )
+        raise HTTPException(status_code=400, detail="Reset link is invalid or has expired.")
     password_error = validate_password_strength(
         payload.password, user.get("email", ""), user.get("name", "")
     )
@@ -224,42 +198,20 @@ def reset_password(
     return {"success": True, "message": "Password has been reset successfully."}
 
 
-@router.get("/auth/me")
-def get_me(current_user: dict = Depends(get_current_user)):
-    return {"success": True, "user": _public_user(current_user)}
-
-
-@router.get("/users/me")
-def get_user_me(current_user: dict = Depends(get_current_user)):
-    return {"success": True, "user": _public_user(current_user)}
-
-
-@router.put("/users/me")
-def update_user_me(
-    payload: ProfileUpdateRequest,
-    current_user: dict = Depends(get_current_user),
-    db: Database = Depends(get_db),
-):
+def update_profile(payload: ProfileUpdateRequest, current_user: dict, db: Database) -> dict:
     name = payload.name.strip()
     if len(name) < 2:
-        raise HTTPException(
-            status_code=400, detail="Name must be at least 2 characters long."
-        )
+        raise HTTPException(status_code=400, detail="Name must be at least 2 characters long.")
     phone = _clean_optional_phone(payload.phone)
     updated = db.users.find_one_and_update(
         {"_id": current_user["_id"]},
         {"$set": {"name": name, "phone": phone, "updatedAt": datetime.now(timezone.utc)}},
         return_document=ReturnDocument.AFTER,
     )
-    return {"success": True, "user": _public_user(updated)}
+    return {"success": True, "user": public_user(updated)}
 
 
-@router.put("/users/change-password")
-def change_password(
-    payload: ChangePasswordRequest,
-    current_user: dict = Depends(get_current_user),
-    db: Database = Depends(get_db),
-):
+def change_password(payload: ChangePasswordRequest, current_user: dict, db: Database) -> dict:
     stored_hash = current_user.get("password_hash") or current_user.get("passwordHash") or ""
     if not verify_password(payload.currentPassword, stored_hash):
         raise HTTPException(status_code=400, detail="Current password is incorrect.")
@@ -282,20 +234,10 @@ def change_password(
     new_token = create_access_token(
         updated["_id"], updated.get("role", "customer"), updated.get("tokenVersion", 0)
     )
-    return {
-        "success": True,
-        "token": new_token,
-        "user": _public_user(updated),
-    }
+    return {"success": True, "token": new_token, "user": public_user(updated)}
 
 
-@router.get("/products")
-def list_products(
-    q: str = Query(default=""),
-    category: str = Query(default=""),
-    sort: str = Query(default=""),
-    db: Database = Depends(get_db),
-):
+def list_legacy_products(q: str, category: str, sort: str, db: Database) -> dict:
     filters: dict = {}
     if category and category.lower() != "all":
         filters["category"] = {"$regex": f"^{re.escape(category)}$", "$options": "i"}

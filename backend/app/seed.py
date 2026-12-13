@@ -2,8 +2,8 @@ from datetime import datetime, timedelta, timezone
 
 from pymongo.database import Database
 
-from .auth import hash_password
-from .database import get_database
+from .middleware.auth import hash_password
+from .config.database import get_database
 
 
 def seed_database(db: Database | None = None) -> None:
