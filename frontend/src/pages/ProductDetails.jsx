@@ -88,7 +88,7 @@ function ProductDetails() {
     if (!user) {
       navigate("/login", {
         state: {
-          from: `/products/${productId}`,
+          from: "/cart",
           pendingCartItem: {
             productId,
             name: product.productName,

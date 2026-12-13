@@ -128,6 +128,8 @@ export default function LoginPage({ adminMode = false }) {
         navigate(redirectAfterLogin, { replace: true });
       } else if (signedInUser?.role === 'admin') {
         navigate('/admin', { replace: true });
+      } else if (location.state?.from) {
+        navigate(location.state.from, { replace: true });
       } else {
         navigate('/cart', { replace: true });
       }

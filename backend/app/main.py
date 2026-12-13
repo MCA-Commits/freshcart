@@ -134,3 +134,4 @@ app.include_router(order_routes.router)
 app.include_router(product_routes.router)
 app.include_router(admin_routes.router)
 app.include_router(inventory_routes.router)
+

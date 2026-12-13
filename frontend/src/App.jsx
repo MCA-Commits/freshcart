@@ -96,9 +96,6 @@ function CustomerRoute({ children }) {
   if (authLoading) {
     return <PageFallback label="Loading FreshCart..." />;
   }
-  if (user?.role === "admin") {
-    return <Navigate to="/admin" replace />;
-  }
   return children;
 }
 
@@ -121,7 +118,7 @@ export default function App() {
                 </CustomerRoute>
               }
             />
-            <Route path="/login" element={<CustomerRoute><LoginPage /></CustomerRoute>} />
+            <Route path="/login" element={<LoginPage />} />
             <Route path="/admin-login" element={<LoginPage adminMode />} />
             <Route path="/forgot-password" element={<CustomerRoute><ForgotPasswordPage /></CustomerRoute>} />
             <Route path="/reset-password/:token" element={<CustomerRoute><ResetPasswordPage /></CustomerRoute>} />

@@ -1,6 +1,6 @@
 import { getAuthToken } from "../api/client";
 
-const ROOT = "/api/inventory";
+const ROOT = `${import.meta.env.VITE_API_BASE_URL || "/api"}/inventory`;
 
 async function request(path, init = {}) {
   const headers = new Headers(init.headers);

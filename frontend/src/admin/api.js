@@ -1,5 +1,7 @@
 import { getAuthToken } from "../api/client";
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "/api";
+
 function authHeader() {
   const token = getAuthToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
@@ -11,7 +13,7 @@ async function request(path, options = {}) {
     ...(options.body ? { "Content-Type": "application/json" } : {}),
     ...(options.headers || {}),
   };
-  const response = await fetch(`/api/admin${path}`, { ...options, headers });
+  const response = await fetch(`${API_BASE}/admin${path}`, { ...options, headers });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     const msg =
