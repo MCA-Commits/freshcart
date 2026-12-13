@@ -7,6 +7,7 @@ const emptyProduct = {
   sku: "",
   name: "",
   description: "",
+  image_url: null,
   category_id: null,
   price: 0,
   quantity: 0,
@@ -26,6 +27,24 @@ function formatTime(value) {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(value));
+}
+
+function ProductThumbnail({ product }) {
+  if (product.image_url) {
+    return (
+      <img
+        className="product-thumbnail"
+        src={product.image_url}
+        alt=""
+        loading="lazy"
+      />
+    );
+  }
+  return (
+    <div className="product-initial">
+      {product.name.slice(0, 1).toUpperCase()}
+    </div>
+  );
 }
 
 export default function InventoryDashboard() {
@@ -481,9 +500,7 @@ function Overview({
             <div className="alert-list">
               {lowStock.slice(0, 5).map((product) => (
                 <div className="alert-row" key={product.id}>
-                  <div className="product-initial">
-                    {product.name.slice(0, 1).toUpperCase()}
-                  </div>
+                  <ProductThumbnail product={product} />
                   <div className="alert-product">
                     <strong>{product.name}</strong>
                     <span>
@@ -702,9 +719,7 @@ function ProductTable({
               <tr key={product.id}>
                 <td data-label="Product">
                   <div className="table-product">
-                    <div className="product-initial">
-                      {product.name.slice(0, 1).toUpperCase()}
-                    </div>
+                    <ProductThumbnail product={product} />
                     <div>
                       <strong>{product.name}</strong>
                       <span>SKU {product.sku}</span>
@@ -915,6 +930,7 @@ function ProductModal({ product, categories, saving, onClose, onSubmit }) {
           sku: product.sku,
           name: product.name,
           description: product.description,
+          image_url: product.image_url,
           category_id: product.category_id,
           price: Number(product.price),
           quantity: product.quantity,
@@ -926,6 +942,26 @@ function ProductModal({ product, categories, saving, onClose, onSubmit }) {
 
   function change(key, value) {
     setDraft((current) => ({ ...current, [key]: value }));
+  }
+
+  function browseImage(file) {
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      window.alert("Choose a PNG, JPEG, or WebP image.");
+      return;
+    }
+    if (file.size > 2_000_000) {
+      window.alert("Choose an image smaller than 2 MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        change("image_url", reader.result);
+      }
+    };
+    reader.onerror = () => window.alert("The selected image could not be read.");
+    reader.readAsDataURL(file);
   }
 
   return (
@@ -958,6 +994,46 @@ function ProductModal({ product, categories, saving, onClose, onSubmit }) {
             placeholder="e.g. FR-AVO-01"
           />
         </label>
+        <div className="image-field field-full">
+          <div className="image-preview">
+            {draft.image_url ? (
+              <img src={draft.image_url} alt="Product preview" />
+            ) : (
+              <span>Product image</span>
+            )}
+          </div>
+          <div className="image-field-controls">
+            <label className="field">
+              <span>Upload product image</span>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(event) => browseImage(event.target.files?.[0])}
+              />
+            </label>
+            <label className="field">
+              <span>Or paste an image link</span>
+              <input
+                type="url"
+                maxLength={2048}
+                value={draft.image_url?.startsWith("data:") ? "" : draft.image_url || ""}
+                onChange={(event) =>
+                  change("image_url", event.target.value || null)
+                }
+                placeholder="https://example.com/product.jpg"
+              />
+            </label>
+            {draft.image_url && (
+              <button
+                type="button"
+                className="button button-outline"
+                onClick={() => change("image_url", null)}
+              >
+                Remove image
+              </button>
+            )}
+          </div>
+        </div>
         <label className="field">
           <span>Category</span>
           <select

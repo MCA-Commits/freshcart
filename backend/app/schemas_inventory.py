@@ -4,6 +4,22 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
 
+def _clean_image_url(value: str | None) -> str | None:
+    if value is None or not value.strip():
+        return None
+    cleaned = value.strip()
+    if cleaned.startswith(("https://", "http://")):
+        return cleaned
+    supported_uploads = (
+        "data:image/png;base64,",
+        "data:image/jpeg;base64,",
+        "data:image/webp;base64,",
+    )
+    if not cleaned.startswith(supported_uploads):
+        raise ValueError("Image must be an HTTP(S) URL or PNG, JPEG, or WebP upload")
+    return cleaned
+
+
 class CategoryCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -77,12 +93,7 @@ class InventoryProductCreate(BaseModel):
     @field_validator("image_url")
     @classmethod
     def validate_image_url(cls, value: str | None) -> str | None:
-        if value is None or not value.strip():
-            return None
-        cleaned = value.strip()
-        if not cleaned.startswith(("https://", "http://", "data:image/")):
-            raise ValueError("Image must be an HTTP(S) URL or an uploaded image")
-        return cleaned
+        return _clean_image_url(value)
 
 
 class InventoryProductUpdate(BaseModel):
@@ -121,12 +132,7 @@ class InventoryProductUpdate(BaseModel):
     @field_validator("image_url")
     @classmethod
     def validate_image_url(cls, value: str | None) -> str | None:
-        if value is None or not value.strip():
-            return None
-        cleaned = value.strip()
-        if not cleaned.startswith(("https://", "http://", "data:image/")):
-            raise ValueError("Image must be an HTTP(S) URL or an uploaded image")
-        return cleaned
+        return _clean_image_url(value)
 
 
 class InventoryProductRead(BaseModel):

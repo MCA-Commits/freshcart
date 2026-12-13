@@ -1,5 +1,5 @@
-from datetime import date, timedelta
 import os
+from datetime import date, timedelta
 
 import mongomock
 import pytest
@@ -7,7 +7,14 @@ from fastapi.testclient import TestClient
 
 os.environ["JWT_SECRET"] = "test_jwt_secret_at_least_32_bytes_long!"
 
-from app.database import get_db  # noqa: E402
+from app import database as database_module  # noqa: E402
+from app.database import (
+    get_db,
+    get_database,
+    init_db,
+    load_mock_snapshot,
+    mongomock_snapshot_path,
+)  # noqa: E402
 from app.main import app  # noqa: E402
 from app.services.inventory_service import sync_catalogue_to_inventory  # noqa: E402
 
@@ -52,6 +59,7 @@ def test_inventory_product_category_and_stock_workflow(inv_client):
         json={
             "sku": "fr-avo-01",
             "name": "Organic Avocados",
+            "image_url": "https://example.com/avocados.jpg",
             "category_id": cat_id,
             "price": "199.00",
             "quantity": 6,
@@ -63,11 +71,21 @@ def test_inventory_product_category_and_stock_workflow(inv_client):
     product = prod_res.json()
     assert product["sku"] == "FR-AVO-01"
     assert product["is_available"] is True
+    assert product["image_url"] == "https://example.com/avocados.jpg"
 
     # Verify it synced to catalogue_products too
     synced = db.catalogue_products.find_one({"sku": "FR-AVO-01"})
     assert synced is not None
     assert synced["stock"] == 6
+    assert synced["image"] == "https://example.com/avocados.jpg"
+
+    updated = client.patch(
+        f"/api/inventory/products/{product['id']}",
+        json={"image_url": "data:image/png;base64,AA=="},
+    )
+    assert updated.status_code == 200
+    assert updated.json()["image_url"] == "data:image/png;base64,AA=="
+    assert db.catalogue_products.find_one({"sku": "FR-AVO-01"})["image"] == "data:image/png;base64,AA=="
 
     # Direct quantity edit must be rejected (400/422)
     direct = client.patch(f"/api/inventory/products/{product['id']}", json={"quantity": 50})
@@ -107,6 +125,23 @@ def test_inventory_product_category_and_stock_workflow(inv_client):
     assert archived.status_code == 204
     assert client.get("/api/inventory/products").json() == []
     assert db.catalogue_products.find_one({"sku": "FR-AVO-01"})["isActive"] is False
+
+
+def test_inventory_rejects_unsupported_product_image_scheme(inv_client):
+    client, _ = inv_client
+
+    response = client.post(
+        "/api/inventory/products",
+        json={
+            "sku": "BAD-IMAGE",
+            "name": "Invalid image",
+            "price": "1.00",
+            "image_url": "javascript:alert(1)",
+        },
+    )
+
+    assert response.status_code == 400
+    assert "HTTP(S) URL" in response.json()["message"]
 
 
 def test_catalogue_sync_and_auth_profile_lifecycle(inv_client):
@@ -161,3 +196,67 @@ def test_catalogue_sync_and_auth_profile_lifecycle(inv_client):
     # Logout blacklists new_token
     assert client.post("/api/auth/logout", headers=new_headers).status_code == 200
     assert client.get("/api/auth/me", headers=new_headers).status_code == 401
+
+
+def test_mongomock_fallback_persists_inventory_mutations(
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    snapshot_path = tmp_path / "freshcart.json"
+    mongo_uri = "mongodb://127.0.0.1:27017/freshcart_snapshot_test"
+    monkeypatch.setenv("MONGODB_FALLBACK", "mongomock")
+    monkeypatch.setenv("MONGO_URI", mongo_uri)
+    monkeypatch.setenv("MONGOMOCK_DATA_PATH", str(snapshot_path))
+
+    original_client = database_module._client
+    previous_overrides = dict(app.dependency_overrides)
+    mock_client = None
+    restored_client = None
+    app.dependency_overrides.clear()
+    database_module._client = None
+    try:
+        mock_client = database_module.get_mongo_client()
+        load_mock_snapshot(get_database(), snapshot_path)
+        init_db()
+
+        with TestClient(app) as client:
+            response = client.post(
+                "/api/inventory/products",
+                json={
+                    "sku": "PERSIST-001",
+                    "name": "Persistent sample",
+                    "price": "12.50",
+                    "quantity": 7,
+                    "image_url": "data:image/png;base64,AA==",
+                },
+            )
+
+        assert response.status_code == 201
+        assert snapshot_path.is_file()
+        mock_client.close()
+
+        restored_client = mongomock.MongoClient(mongo_uri, tz_aware=True)
+        restored = restored_client.get_default_database()
+        load_mock_snapshot(restored, snapshot_path)
+        product = restored.products.find_one({"sku": "PERSIST-001"})
+        assert product is not None
+        assert product["image_url"] == "data:image/png;base64,AA=="
+        assert restored.catalogue_products.find_one({"sku": "PERSIST-001"})["image"] == (
+            "data:image/png;base64,AA=="
+        )
+    finally:
+        if mock_client is not None:
+            mock_client.close()
+        if restored_client is not None:
+            restored_client.close()
+        database_module._client = original_client
+        app.dependency_overrides.clear()
+        app.dependency_overrides.update(previous_overrides)
+
+
+def test_mongomock_snapshot_path_uses_default_when_empty(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("MONGOMOCK_DATA_PATH", "")
+
+    assert mongomock_snapshot_path().name == "freshcart.json"

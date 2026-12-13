@@ -1,8 +1,11 @@
 from collections.abc import Iterator
 from datetime import date, datetime, time, timezone
 from decimal import Decimal
+import os
+from pathlib import Path
+from typing import Any
 
-from bson import ObjectId
+from bson import ObjectId, json_util
 from bson.decimal128 import Decimal128
 from fastapi import Depends, HTTPException
 from pymongo import ASCENDING, DESCENDING, MongoClient, ReturnDocument
@@ -10,17 +13,36 @@ from pymongo.database import Database
 
 from .config import get_settings
 
-_client: MongoClient | None = None
+_client: Any | None = None
 
 
-def get_mongo_client() -> MongoClient:
+def uses_mongomock_fallback() -> bool:
+    return os.getenv("MONGODB_FALLBACK", "").strip().lower() == "mongomock"
+
+
+def mongomock_snapshot_path() -> Path:
+    configured_path = os.getenv("MONGOMOCK_DATA_PATH", "").strip()
+    if configured_path:
+        return Path(configured_path)
+    return Path(__file__).resolve().parents[1] / "data" / "freshcart.json"
+
+
+def get_mongo_client() -> Any:
     global _client
     if _client is None:
-        _client = MongoClient(
-            get_settings().mongo_uri,
-            serverSelectionTimeoutMS=5000,
-            tz_aware=True,
-        )
+        if uses_mongomock_fallback():
+            import mongomock
+
+            _client = mongomock.MongoClient(
+                get_settings().mongo_uri,
+                tz_aware=True,
+            )
+        else:
+            _client = MongoClient(
+                get_settings().mongo_uri,
+                serverSelectionTimeoutMS=5000,
+                tz_aware=True,
+            )
     return _client
 
 
@@ -32,6 +54,30 @@ def get_db() -> Iterator[Database]:
     yield get_database()
 
 
+def load_mock_snapshot(database: Database, path: Path) -> None:
+    if not path.is_file() or database.list_collection_names():
+        return
+    snapshot = json_util.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(snapshot, dict):
+        raise ValueError(f"Invalid database snapshot at {path}")
+    for collection_name, documents in snapshot.items():
+        if not isinstance(collection_name, str) or not isinstance(documents, list):
+            raise ValueError(f"Invalid database snapshot at {path}")
+        if documents:
+            database[collection_name].insert_many(documents)
+
+
+def save_mock_snapshot(database: Database, path: Path) -> None:
+    snapshot = {
+        collection_name: list(database[collection_name].find())
+        for collection_name in database.list_collection_names()
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path = path.with_suffix(f"{path.suffix}.tmp")
+    temporary_path.write_text(json_util.dumps(snapshot), encoding="utf-8")
+    temporary_path.replace(path)
+
+
 def parse_object_id(value: str, label: str = "ID") -> ObjectId:
     if not ObjectId.is_valid(str(value)):
         raise HTTPException(status_code=400, detail=f"Invalid {label}.")
@@ -39,7 +85,8 @@ def parse_object_id(value: str, label: str = "ID") -> ObjectId:
 
 
 def init_db() -> None:
-    get_mongo_client().admin.command("ping")
+    if not uses_mongomock_fallback():
+        get_mongo_client().admin.command("ping")
     db = get_database()
     db.users.create_index([("email", ASCENDING)], unique=True)
     db.products.create_index([("category", ASCENDING), ("name", ASCENDING)])
