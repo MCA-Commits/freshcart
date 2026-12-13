@@ -107,7 +107,7 @@ class ProductCreateRequest(BaseModel):
     lowStockThreshold: int = Field(default=5, ge=0)
     expiryDate: Optional[datetime] = None
     isActive: bool = True
-    image: str = Field(default="", max_length=2048)
+    image: str = Field(default="", max_length=3_000_000)
 
     @field_validator("productName", "description", "image", "sku", "unit")
     @classmethod
@@ -152,7 +152,7 @@ class ProductUpdateRequest(BaseModel):
     lowStockThreshold: Optional[int] = Field(default=None, ge=0)
     expiryDate: Optional[datetime] = None
     isActive: Optional[bool] = None
-    image: Optional[str] = Field(default=None, max_length=2048)
+    image: Optional[str] = Field(default=None, max_length=3_000_000)
 
     @field_validator("productName", "description", "image", "sku", "unit")
     @classmethod

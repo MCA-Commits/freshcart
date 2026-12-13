@@ -56,6 +56,12 @@ def seed_database(db: Database | None = None) -> None:
         ("Beverages", "Tender coconut water, teas, and refreshing drinks."),
         ("Snacks", "Savory Indian snacks and roasted munchies."),
         ("Pantry", "Basmati rice, grains, spices, and pantry essentials."),
+        ("Frozen foods", "Frozen vegetables, meals, and desserts."),
+        ("Meat & seafood", "Fresh and frozen protein."),
+        ("Household", "Cleaning and everyday household supplies."),
+        ("Personal care", "Health, hygiene, and personal products."),
+        ("Baby care", "Food and essentials for babies."),
+        ("Pet supplies", "Food and care products for pets."),
     ]
     for cat_name, cat_desc in default_categories:
         db.categories.update_one(

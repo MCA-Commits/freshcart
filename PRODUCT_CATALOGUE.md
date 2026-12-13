@@ -21,7 +21,7 @@ Copy-Item .env.example .env
 uvicorn app.main:app --reload --port 8000
 ```
 
-Set `MONGO_URI` in `backend/.env` for your MongoDB instance. The application initializes the catalogue indexes and seeds 17 Indian grocery products with INR prices and pack sizes. On first startup after this catalogue update, the sample SKUs are refreshed to Indian-market data; any other products in the collection are retained. To rerun the standalone seed command, which upserts by SKU without deleting other products:
+Set `MONGO_URI` in `backend/.env` for your MongoDB instance. The application initializes the catalogue indexes and seeds 18 Indian grocery products with INR prices and pack sizes. On first startup after this catalogue update, the new sample SKU is added without overwriting existing catalogue products. To rerun the standalone seed command, which upserts by SKU without deleting other products:
 
 ```powershell
 cd backend
@@ -44,7 +44,7 @@ The catalogue pages are available at:
 - `http://localhost:5173/products`
 - `http://localhost:5173/products/<product-id>`
 
-Prices are displayed with Indian locale grouping and the rupee symbol (₹). If the API cannot be reached, the frontend shows its 17 bundled Indian grocery sample products and an explicit offline-mode warning. This is demo data, not live MongoDB or inventory data.
+Prices are displayed with Indian locale grouping and the rupee symbol (₹). If the API cannot be reached, the frontend shows its 18 bundled Indian grocery sample products and an explicit offline-mode warning. This is demo data, not live MongoDB or inventory data.
 
 ## API
 
@@ -62,17 +62,11 @@ Catalogue endpoints are prefixed with `/api/catalogue/products` to avoid changin
 
 Supported `sort` values are `price-asc`, `price-desc`, `name-asc`, `name-desc`, and `latest`. Availability is `available` or `unavailable`; products with zero stock or an elapsed expiry date are unavailable. Product details show SKU, stock quantity, low-stock threshold, and expiry date when present. The product detail Add to Cart button is a UI preview and does not change the existing cart.
 
-Product images are stored as URLs in MongoDB. Missing or failed images use a placeholder.
+Product images can be stored as URLs or uploaded as small PNG, JPEG, or WebP images through the inventory dashboard. Missing or failed images use a placeholder.
 Product write endpoints are intended for trusted development use; add the existing authentication and admin-role checks before exposing them publicly.
 
 ## Inventory stock
 
-Inventory lookup is optional. Set `INVENTORY_API_URL` in `backend/.env` to the inventory service base URL, for example:
+Inventory management is integrated into the main FastAPI backend and shares the MongoDB database with the public catalogue. Use the `/api/inventory` endpoints to manage categories, products, stock adjustments, expiry alerts, and movement history. Product image changes made in the inventory dashboard are synchronized to the public catalogue.
 
-```env
-INVENTORY_API_URL=http://localhost:8001/api/inventory
-```
-
-The catalogue looks up inventory records by SKU and uses their quantity, low-stock threshold, active status, and expiry date. Products without a matching SKU continue to use catalogue stock. When the inventory URL is configured but the service is unavailable or returns invalid data, the API reports an explicit error rather than presenting stale stock as live.
-
-Run the inventory FastAPI service on port `8001` while the main FreshCart API uses port `8000`; see [the inventory module guide](./inventory-management/README.md) for its setup.
+For local development without a MongoDB server, set `MONGODB_FALLBACK=mongomock` in `backend/.env`. The backend stores mock database state in `backend/data/freshcart.json` between restarts; set `MONGOMOCK_DATA_PATH` to choose another snapshot path. This fallback is for local development only.

@@ -24,6 +24,8 @@ __pycache__/
 *.sqlite
 *.sqlite3
 *.log
+/inventory-management/backend/data/inventory.json
+/inventory-management/frontend/tsconfig.tsbuildinfo
 
 # OS & editor files
 .DS_Store
