@@ -1,9 +1,11 @@
 # FreshCart API integration
 
-The React application uses the Python FastAPI service in `app/` for the
-catalogue, authentication, addresses, cart, checkout, and customer order
-screens. MongoDB is the persistence layer, configured with `MONGO_URI` in
-`.env`.
+The React application uses the Python FastAPI service in `app/` for
+authentication, addresses, cart, checkout, customer orders, and the product
+catalogue. MongoDB is the persistence layer, configured with `MONGO_URI` in
+`.env`. The catalogue has its own `catalogue_products` collection and
+`/api/catalogue/products` routes; the existing `/api/products` home-page
+contract is unchanged.
 
 ## Local setup
 
@@ -17,7 +19,8 @@ python -m venv .venv
 ```
 
 MongoDB must be available before starting FastAPI. The API initializes
-collection indexes and seeds demo data when the products collection is empty.
+collection indexes and seeds demo data when the corresponding collections are
+empty, including the catalogue products.
 The demo customer is `customer@freshcart.local` / `Password123!`.
 
 The React/Vite dev server runs on port `5173` and proxies `/api` requests to
