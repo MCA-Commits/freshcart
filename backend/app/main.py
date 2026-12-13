@@ -1,16 +1,26 @@
+import os
+import sys
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from .database import init_db
-from .routers import addresses, cart, checkout, integration, products
+from .database import get_database, init_db
+from .product_seed import seed_products
+from .routers import addresses, cart, checkout, integration, orders, products
+from .seed import seed_database
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    init_db()
+    if "pytest" not in sys.modules:
+        init_db()
+        db = get_database()
+        if db.products.count_documents({}) == 0:
+            seed_database(db)
+        if db.catalogue_products.count_documents({}) == 0:
+            seed_products()
     yield
 
 
@@ -22,8 +32,14 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=[
+        origin.strip()
+        for origin in os.getenv(
+            "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+        ).split(",")
+        if origin.strip()
+    ],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -49,11 +65,18 @@ async def validation_exception_handler(_request: Request, exc: RequestValidation
 
 @app.get("/api/health")
 def health_check():
-    return {"success": True, "module": "cart-checkout", "status": "ok"}
+    get_database().command("ping")
+    return {
+        "success": True,
+        "module": "freshcart",
+        "database": "mongodb",
+        "status": "ok",
+    }
 
 
 app.include_router(cart.router)
 app.include_router(addresses.router)
 app.include_router(checkout.router)
 app.include_router(integration.router)
+app.include_router(orders.router)
 app.include_router(products.router)

@@ -24,6 +24,9 @@ export default function Navbar() {
           <NavLink className="nav-link" to="/checkout">
             Checkout
           </NavLink>
+          <NavLink className="nav-link" to="/orders">
+            Orders
+          </NavLink>
         </div>
 
         <div className="d-flex align-items-center gap-2 text-white">

@@ -2,7 +2,7 @@ import axios from "axios";
 import { getDemoProduct, getDemoProducts } from "../data/sampleProducts";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "/api/catalogue",
+  baseURL: import.meta.env.VITE_CATALOGUE_API_URL || "/api/catalogue",
   timeout: 10000,
   headers: { "Content-Type": "application/json" },
 });

@@ -1,35 +1,37 @@
-# Shopping Cart & Checkout Module – Integration Guide
+# FreshCart API integration
 
-This module implements **Module 3 (Shopping Cart & Checkout)** using **React.js**, **Python FastAPI**, and **SQL (SQLAlchemy)**. The Product Catalogue & Search module uses the same FastAPI app with a separate MongoDB collection.
+The React application uses the Python FastAPI service in `app/` for
+authentication, addresses, cart, checkout, customer orders, and the product
+catalogue. MongoDB is the persistence layer, configured with `MONGO_URI` in
+`.env`. The catalogue has its own `catalogue_products` collection and
+`/api/catalogue/products` routes; the existing `/api/products` home-page
+contract is unchanged.
 
-## Running Locally
+## Local setup
 
-### Backend (FastAPI + SQL)
+From `backend/`, create `.env` from `.env.example`, install dependencies, and
+start the API:
+
 ```powershell
-cd backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m app.seed
-.\.venv\Scripts\python.exe -m app.product_seed
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 ```
 
-Set `MONGODB_URI`, `MONGODB_DATABASE`, and `MONGODB_COLLECTION` in `.env` before seeding catalogue products.
+MongoDB must be available before starting FastAPI. The API initializes
+collection indexes and seeds demo data when the corresponding collections are
+empty, including the catalogue products.
+The demo customer is `customer@freshcart.local` / `Password123!`.
 
-### Frontend (React + Bootstrap)
+The React/Vite dev server runs on port `5173` and proxies `/api` requests to
+FastAPI on port `8000`. Do not start the legacy Express order server for the
+customer React flow; order listing, tracking, and cancellation are implemented
+by the FastAPI `/api/orders` routes.
+
+## Tests
+
+Tests use an isolated in-memory MongoDB mock:
+
 ```powershell
-cd frontend
-npm install
-npm run dev
+.\.venv\Scripts\python.exe -m pytest -q
 ```
-
-### Automated Tests
-```powershell
-cd backend
-.\.venv\Scripts\python.exe -m pytest -v
-```
-
-## Merge / Integration Points
-- **Member 1 (Auth & Profile):** Replace `app/routers/integration.py` auth endpoints (`/api/auth/*`) or keep the shared `users` table and JWT `get_current_user` dependency in `app/auth.py`.
-- **Member 2 (Products):** Catalogue CRUD/search uses `/api/catalogue/products` backed by MongoDB. Keep `/api/products` in `app/routers/integration.py` for the existing home/cart integration and its integer product IDs.
-- **Member 4 (Orders):** Connect `app/services/order_service.py` (`create_order_from_checkout`) with the `orders` / `order_items` tables and `/api/orders` endpoints.

@@ -1,6 +1,6 @@
 # FreshCart Product Catalogue & Search
 
-The catalogue is a React module backed by the existing Python FastAPI application. Product records are stored in MongoDB; the current cart and checkout modules remain on their existing SQLite database. Catalogue pages use separate routes and API paths, so the existing home, cart, and checkout screens are preserved.
+The catalogue is a React module backed by the existing Python FastAPI application. Product records are stored in the shared MongoDB database in a dedicated `catalogue_products` collection, separate from the home-page `products` collection. Catalogue pages and APIs use separate routes so the existing home, cart, checkout, and order screens are preserved.
 
 ## Requirements
 
@@ -21,17 +21,13 @@ Copy-Item .env.example .env
 uvicorn app.main:app --reload --port 8000
 ```
 
-Set `MONGODB_URI`, `MONGODB_DATABASE`, and `MONGODB_COLLECTION` in `backend/.env` for your MongoDB instance. The catalogue uses a separate `catalogue_products` collection so it does not collide with the inventory module's `products` collection. The existing cart and checkout modules continue to use their configured `DATABASE_URL`.
-
-In another backend terminal, seed the 17 Indian-priced sample grocery products:
+Set `MONGO_URI` in `backend/.env` for your MongoDB instance. The application initializes the catalogue indexes and seeds 17 Indian-priced sample grocery products when `catalogue_products` is empty. To rerun the standalone seed command, which upserts by SKU without deleting other products:
 
 ```powershell
 cd backend
 .\.venv\Scripts\Activate.ps1
 python -m app.product_seed
 ```
-
-The seed command upserts by SKU; it does not delete other products.
 
 ## Start the React frontend
 
@@ -41,7 +37,7 @@ npm install
 npm run dev
 ```
 
-Open the Vite URL (normally `http://localhost:5173`). The Vite `/api` proxy forwards requests to FastAPI on port `8000`. Set `VITE_API_URL` in `frontend/.env` only if the catalogue API is hosted at another base path; the default is `/api/catalogue`.
+Open the Vite URL (normally `http://localhost:5173`). The Vite `/api` proxy forwards requests to FastAPI on port `8000`. Set `VITE_CATALOGUE_API_URL` in `frontend/.env` only if the catalogue API is hosted at another base path; the default is `/api/catalogue`.
 
 The catalogue pages are available at:
 

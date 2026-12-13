@@ -42,7 +42,9 @@ export function CartProvider({ children }) {
   }, [user]);
 
   useEffect(() => {
-    refreshCart().catch(() => {});
+    refreshCart().catch((error) => {
+      setFeedback({ type: 'danger', message: error.message });
+    });
   }, [refreshCart]);
 
   const clearFeedback = () => setFeedback({ type: '', message: '' });

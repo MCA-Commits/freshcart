@@ -1,20 +1,14 @@
 import re
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional, Tuple
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
 
-from ..models import (
-    Address,
-    Cart,
-    CartItem,
-    Coupon,
-    CouponUsage,
-    Order,
-    OrderItem,
-    Product,
-)
+from bson import ObjectId
+from pymongo import ReturnDocument
+from pymongo.database import Database
+from pymongo.errors import DuplicateKeyError
+
+from ..database import parse_object_id
 from .pricing_service import (
     calculate_delivery_charge,
     round_currency,
@@ -22,10 +16,28 @@ from .pricing_service import (
 )
 
 UPI_REGEX = re.compile(r"^[a-zA-Z0-9._-]{2,}@[a-zA-Z]{2,}$")
+ORDER_STATUSES = (
+    "Pending",
+    "Confirmed",
+    "Packed",
+    "Out for Delivery",
+    "Delivered",
+    "Cancelled",
+)
+STATUS_TRANSITIONS = {
+    "Pending": ("Confirmed", "Cancelled"),
+    "Confirmed": ("Packed", "Cancelled"),
+    "Packed": ("Out for Delivery",),
+    "Out for Delivery": ("Delivered",),
+    "Delivered": (),
+    "Cancelled": (),
+}
 
 
 class CheckoutError(Exception):
-    def __init__(self, message: str, status_code: int = 400, details: Optional[dict] = None):
+    def __init__(
+        self, message: str, status_code: int = 400, details: Optional[dict] = None
+    ):
         super().__init__(message)
         self.message = message
         self.status_code = status_code
@@ -34,8 +46,7 @@ class CheckoutError(Exception):
 
 def generate_order_number() -> str:
     date_part = datetime.now(timezone.utc).strftime("%Y%m%d")
-    rand_part = secrets.token_hex(3).upper()
-    return f"FC-{date_part}-{rand_part}"
+    return f"FC-{date_part}-{secrets.token_hex(3).upper()}"
 
 
 def validate_mandatory_address_fields(data: dict) -> list[str]:
@@ -46,176 +57,187 @@ def validate_mandatory_address_fields(data: dict) -> list[str]:
 def validate_payment_selection(payment_method: str, upi_id: Optional[str]) -> None:
     if payment_method not in ("COD", "UPI"):
         raise CheckoutError("Invalid payment method. Choose COD or UPI.", 400)
-    if payment_method == "UPI":
-        clean_upi = str(upi_id or "").strip()
-        if not UPI_REGEX.match(clean_upi):
-            raise CheckoutError("Please enter a valid demo UPI ID (e.g., name@upi).", 400)
+    if payment_method == "UPI" and not UPI_REGEX.match(str(upi_id or "").strip()):
+        raise CheckoutError("Please enter a valid demo UPI ID (e.g., name@upi).", 400)
 
 
-def format_address(addr: Address) -> dict:
+def format_address(address: dict) -> dict:
     return {
-        "id": addr.id,
-        "label": addr.label,
-        "fullName": addr.full_name,
-        "phone": addr.phone,
-        "street": addr.street,
-        "landmark": addr.landmark,
-        "city": addr.city,
-        "state": addr.state,
-        "postalCode": addr.postal_code,
-        "isDefault": addr.is_default,
+        "id": str(address["_id"]),
+        "label": address.get("label", "Home"),
+        "fullName": address.get("fullName", ""),
+        "phone": address.get("phone", ""),
+        "street": address.get("street", ""),
+        "landmark": address.get("landmark", ""),
+        "city": address.get("city", ""),
+        "state": address.get("state", ""),
+        "postalCode": address.get("postalCode", ""),
+        "isDefault": bool(address.get("isDefault", False)),
     }
 
 
-def format_order(order: Order) -> dict:
+def _order_products(order: dict) -> list[dict]:
+    return [
+        {
+            "productId": str(item["productId"]),
+            "productName": item["productName"],
+            "productImage": item.get("productImage", ""),
+            "quantity": item["quantity"],
+            "price": item["price"],
+            "subtotal": item["subtotal"],
+        }
+        for item in order.get("products", [])
+    ]
+
+
+def format_order(order: dict) -> dict:
+    address = order["deliveryAddress"]
+    order_id = str(order["_id"])
+    products = _order_products(order)
+    created_at = order.get("createdAt")
+    status = order.get("orderStatus", "Pending")
+    history = [
+        {
+            **entry,
+            "updatedBy": str(entry["updatedBy"]) if entry.get("updatedBy") else None,
+        }
+        for entry in order.get("statusHistory", [])
+    ]
     return {
-        "id": order.id,
-        "orderNumber": order.order_number,
-        "status": order.status,
-        "paymentMethod": order.payment_method,
+        "_id": order_id,
+        "id": order_id,
+        "orderId": order["orderId"],
+        "orderNumber": order["orderId"],
+        "userId": str(order["userId"]),
+        "status": status,
+        "orderStatus": status,
+        "paymentMethod": order["paymentMethod"],
+        "paymentStatus": order.get("paymentStatus", "Pending"),
         "paymentDetails": {
-            "upiId": order.upi_id,
-            "paymentStatus": order.payment_status,
+            "upiId": order.get("upiId"),
+            "paymentStatus": order.get("paymentStatus", "Pending"),
         },
         "deliveryAddress": {
-            "addressId": order.address_id,
-            "label": order.address_label,
-            "fullName": order.recipient_name,
-            "phone": order.recipient_phone,
-            "street": order.street,
-            "landmark": order.landmark,
-            "city": order.city,
-            "state": order.state,
-            "postalCode": order.postal_code,
+            "addressId": str(order.get("addressId", "")),
+            "label": address.get("label", "Home"),
+            "fullName": address.get("fullName", address.get("name", "")),
+            "name": address.get("name", address.get("fullName", "")),
+            "phone": address.get("phone", ""),
+            "street": address.get("street", address.get("line1", "")),
+            "line1": address.get("line1", address.get("street", "")),
+            "landmark": address.get("landmark", address.get("line2", "")),
+            "line2": address.get("line2", address.get("landmark", "")),
+            "city": address.get("city", ""),
+            "state": address.get("state", ""),
+            "postalCode": address.get("postalCode", ""),
         },
         "pricing": {
-            "subtotal": order.subtotal,
-            "deliveryCharge": order.delivery_charge,
-            "discount": order.discount,
-            "total": order.total,
-            "couponCode": order.coupon_code,
+            "subtotal": order["subtotal"],
+            "deliveryCharge": order["deliveryCharge"],
+            "discount": order["discount"],
+            "total": order["totalAmount"],
+            "couponCode": order.get("couponCode"),
         },
         "items": [
             {
-                "productId": item.product_id,
-                "name": item.product_name,
-                "price": item.unit_price,
-                "image": item.image,
-                "unit": item.unit,
-                "quantity": item.quantity,
-                "lineTotal": item.line_total,
+                "productId": product["productId"],
+                "name": product["productName"],
+                "price": product["price"],
+                "image": product["productImage"],
+                "quantity": product["quantity"],
+                "lineTotal": product["subtotal"],
             }
-            for item in order.items
+            for product in products
         ],
-        "createdAt": order.created_at.isoformat() if order.created_at else None,
+        "products": products,
+        "subtotal": order["subtotal"],
+        "deliveryCharge": order["deliveryCharge"],
+        "discount": order["discount"],
+        "totalAmount": order["totalAmount"],
+        "estimatedDeliveryDate": order.get("estimatedDeliveryDate"),
+        "statusHistory": history,
+        "cancellationReason": order.get("cancellationReason"),
+        "createdAt": created_at,
     }
 
 
 def create_order_from_checkout(
-    db: Session,
-    user_id: int,
-    address_id: Optional[int],
+    db: Database,
+    user_id: ObjectId,
+    address_id: Optional[str],
     payment_method: str,
     upi_id: Optional[str],
     idempotency_key: Optional[str],
 ) -> Tuple[dict, bool]:
     normalized_key = str(idempotency_key).strip() if idempotency_key else None
-
     if normalized_key:
-        existing_order = (
-            db.query(Order)
-            .filter(Order.user_id == user_id, Order.idempotency_key == normalized_key)
-            .first()
+        existing = db.orders.find_one(
+            {"userId": user_id, "idempotencyKey": normalized_key}
         )
-        if existing_order:
-            return format_order(existing_order), True
+        if existing:
+            return format_order(existing), True
 
     if not address_id:
         raise CheckoutError("Please select a delivery address.", 400)
-
     validate_payment_selection(payment_method, upi_id)
 
-    cart = db.query(Cart).filter(Cart.user_id == user_id).first()
-    if not cart or not cart.items:
+    cart = db.carts.find_one({"userId": user_id})
+    if not cart or not cart.get("items"):
         raise CheckoutError(
             "Your shopping cart is empty. Add items before checking out.", 400
         )
 
-    address = (
-        db.query(Address)
-        .filter(Address.id == address_id, Address.user_id == user_id)
-        .first()
+    address = db.addresses.find_one(
+        {"_id": parse_object_id(address_id, "address ID"), "userId": user_id}
     )
     if not address:
         raise CheckoutError(
             "Selected delivery address was not found for your account.", 404
         )
-
-    missing_fields = validate_mandatory_address_fields(
-        {
-            "fullName": address.full_name,
-            "phone": address.phone,
-            "street": address.street,
-            "city": address.city,
-            "state": address.state,
-            "postalCode": address.postal_code,
-        }
-    )
+    address_data = format_address(address)
+    missing_fields = validate_mandatory_address_fields(address_data)
     if missing_fields:
         raise CheckoutError(
             f"Selected delivery address is missing required fields: {', '.join(missing_fields)}",
             400,
         )
 
-    product_ids = [item.product_id for item in cart.items]
-    live_products = db.query(Product).filter(Product.id.in_(product_ids)).all()
-    product_map = {p.id: p for p in live_products}
-
+    order_products = []
     unavailable_items = []
-    order_item_specs = []
     subtotal = 0.0
-
-    for cart_item in cart.items:
-        live = product_map.get(cart_item.product_id)
-        if not live or not live.is_available:
-            unavailable_items.append(
-                {
-                    "productId": cart_item.product_id,
-                    "name": cart_item.product_name,
-                    "reason": "Product is no longer available.",
-                }
-            )
-            continue
-
-        if live.stock < cart_item.quantity:
-            reason = (
-                "Product is out of stock."
-                if live.stock == 0
-                else f"Only {live.stock} unit(s) available."
-            )
-            unavailable_items.append(
-                {
-                    "productId": cart_item.product_id,
-                    "name": live.name,
-                    "reason": reason,
-                }
-            )
-            continue
-
-        unit_price = round_currency(live.price)
-        line_total = round_currency(unit_price * cart_item.quantity)
-        subtotal = round_currency(subtotal + line_total)
-        order_item_specs.append(
-            {
-                "product_id": live.id,
-                "product_name": live.name,
-                "unit_price": unit_price,
-                "image": live.image,
-                "unit": live.unit,
-                "quantity": cart_item.quantity,
-                "line_total": line_total,
-            }
+    for cart_item in cart["items"]:
+        product = db.products.find_one({"_id": cart_item["productId"]})
+        available = bool(
+            product
+            and product.get("isAvailable", product.get("available", True))
         )
+        if not available:
+            unavailable_items.append({
+                "productId": str(cart_item["productId"]),
+                "name": cart_item.get("name", "Product"),
+                "reason": "Product is no longer available.",
+            })
+            continue
+        if product.get("stock", 0) < cart_item["quantity"]:
+            stock = product.get("stock", 0)
+            unavailable_items.append({
+                "productId": str(cart_item["productId"]),
+                "name": product.get("name", "Product"),
+                "reason": "Product is out of stock." if stock == 0 else f"Only {stock} unit(s) available.",
+            })
+            continue
+
+        price = round_currency(float(product["price"]))
+        line_total = round_currency(price * cart_item["quantity"])
+        subtotal = round_currency(subtotal + line_total)
+        order_products.append({
+            "productId": product["_id"],
+            "productName": product["name"],
+            "productImage": product.get("image", ""),
+            "quantity": cart_item["quantity"],
+            "price": price,
+            "subtotal": line_total,
+        })
 
     if unavailable_items:
         raise CheckoutError(
@@ -224,112 +246,130 @@ def create_order_from_checkout(
             details={"unavailableItems": unavailable_items},
         )
 
-    applied_coupon: Optional[Coupon] = None
+    coupon = None
     discount = 0.0
-    if cart.applied_coupon_code:
-        applied_coupon = (
-            db.query(Coupon)
-            .filter(Coupon.code == cart.applied_coupon_code.upper())
-            .first()
-        )
-        valid, reason, discount_amount = validate_and_compute_coupon(
-            db, applied_coupon, subtotal, user_id
+    if cart.get("appliedCouponCode"):
+        coupon = db.coupons.find_one({"code": cart["appliedCouponCode"].upper()})
+        valid, reason, discount = validate_and_compute_coupon(
+            db, coupon, subtotal, user_id
         )
         if not valid:
             raise CheckoutError(
-                f"Applied coupon {cart.applied_coupon_code} is invalid: {reason}", 400
+                f"Applied coupon {cart['appliedCouponCode']} is invalid: {reason}", 400
             )
-        discount = discount_amount
 
     delivery_charge = calculate_delivery_charge(subtotal)
     total = round_currency(max(0.0, subtotal + delivery_charge - discount))
+    now = datetime.now(timezone.utc)
+    reserved_ids: list[tuple[ObjectId, int]] = []
+    order_document = None
+    coupon_usage_updated = False
 
-    # Transactional atomic stock decrement, order creation, coupon usage, and cart clearing
     try:
-        for spec in order_item_specs:
-            updated_rows = (
-                db.query(Product)
-                .filter(
-                    Product.id == spec["product_id"],
-                    Product.is_available.is_(True),
-                    Product.stock >= spec["quantity"],
-                )
-                .update({Product.stock: Product.stock - spec["quantity"]}, synchronize_session=False)
+        for product in order_products:
+            available_filter = {
+                "$or": [
+                    {"isAvailable": True},
+                    {"isAvailable": {"$exists": False}, "available": True},
+                    {"isAvailable": {"$exists": False}, "available": {"$exists": False}},
+                ]
+            }
+            updated = db.products.find_one_and_update(
+                {
+                    "_id": product["productId"],
+                    "stock": {"$gte": product["quantity"]},
+                    **available_filter,
+                },
+                {"$inc": {"stock": -product["quantity"]}},
+                return_document=ReturnDocument.AFTER,
             )
-            if updated_rows == 0:
+            if not updated:
                 raise CheckoutError(
-                    f"{spec['product_name']} does not have enough stock to complete checkout.",
+                    f"{product['productName']} does not have enough stock to complete checkout.",
                     409,
                 )
+            reserved_ids.append((product["productId"], product["quantity"]))
 
-        order = Order(
-            order_number=generate_order_number(),
-            user_id=user_id,
-            address_id=address.id,
-            address_label=address.label,
-            recipient_name=address.full_name,
-            recipient_phone=address.phone,
-            street=address.street,
-            landmark=address.landmark or "",
-            city=address.city,
-            state=address.state,
-            postal_code=address.postal_code,
-            payment_method=payment_method,
-            upi_id=str(upi_id).strip() if payment_method == "UPI" else None,
-            payment_status="Demo Paid" if payment_method == "UPI" else "Pending",
-            subtotal=subtotal,
-            delivery_charge=delivery_charge,
-            discount=discount,
-            total=total,
-            coupon_code=applied_coupon.code if applied_coupon else None,
-            status="Placed",
-            idempotency_key=normalized_key,
+        order_document = {
+            "orderId": generate_order_number(),
+            "idempotencyKey": normalized_key,
+            "userId": user_id,
+            "addressId": address["_id"],
+            "products": order_products,
+            "deliveryAddress": {
+                "label": address_data["label"],
+                "name": address_data["fullName"],
+                "fullName": address_data["fullName"],
+                "phone": address_data["phone"],
+                "line1": address_data["street"],
+                "street": address_data["street"],
+                "line2": address_data["landmark"],
+                "landmark": address_data["landmark"],
+                "city": address_data["city"],
+                "state": address_data["state"],
+                "postalCode": address_data["postalCode"],
+            },
+            "subtotal": subtotal,
+            "deliveryCharge": delivery_charge,
+            "discount": discount,
+            "totalAmount": total,
+            "couponCode": coupon["code"] if coupon else None,
+            "paymentMethod": payment_method,
+            "upiId": str(upi_id).strip() if payment_method == "UPI" else None,
+            "paymentStatus": "Demo Paid" if payment_method == "UPI" else "Pending",
+            "orderStatus": "Pending",
+            "estimatedDeliveryDate": now + timedelta(days=3),
+            "statusHistory": [{
+                "status": "Pending",
+                "updatedAt": now,
+                "description": "Order placed",
+                "updatedBy": user_id,
+            }],
+            "createdAt": now,
+            "updatedAt": now,
+        }
+        db.orders.insert_one(order_document)
+
+        if coupon:
+            db.coupons.update_one({"_id": coupon["_id"]}, {"$inc": {"usedCount": 1}})
+            db.coupon_usages.update_one(
+                {"couponId": coupon["_id"], "userId": user_id},
+                {
+                    "$inc": {"usageCount": 1},
+                    "$setOnInsert": {"couponId": coupon["_id"], "userId": user_id},
+                },
+                upsert=True,
+            )
+            coupon_usage_updated = True
+
+        db.carts.update_one(
+            {"_id": cart["_id"]},
+            {"$set": {"items": [], "appliedCouponCode": None, "updatedAt": now}},
         )
-        db.add(order)
-        db.flush()
-
-        for spec in order_item_specs:
-            db.add(OrderItem(order_id=order.id, **spec))
-
-        if applied_coupon:
-            applied_coupon.used_count += 1
-            usage = (
-                db.query(CouponUsage)
-                .filter(
-                    CouponUsage.coupon_id == applied_coupon.id,
-                    CouponUsage.user_id == user_id,
-                )
-                .first()
-            )
-            if usage:
-                usage.usage_count += 1
-            else:
-                db.add(
-                    CouponUsage(
-                        coupon_id=applied_coupon.id, user_id=user_id, usage_count=1
-                    )
-                )
-
-        # Clear cart ONLY after order creation succeeds in the same transaction
-        db.query(CartItem).filter(CartItem.cart_id == cart.id).delete(synchronize_session=False)
-        cart.applied_coupon_id = None
-        cart.applied_coupon_code = None
-
-        db.commit()
-        db.refresh(order)
-        return format_order(order), False
-
-    except IntegrityError:
-        db.rollback()
+        return format_order(order_document), False
+    except DuplicateKeyError:
+        if order_document and order_document.get("_id"):
+            db.orders.delete_one({"_id": order_document["_id"]})
+        for product_id, quantity in reversed(reserved_ids):
+            db.products.update_one({"_id": product_id}, {"$inc": {"stock": quantity}})
         if normalized_key:
-            duplicate_order = (
-                db.query(Order)
-                .filter(Order.user_id == user_id, Order.idempotency_key == normalized_key)
-                .first()
+            duplicate = db.orders.find_one(
+                {"userId": user_id, "idempotencyKey": normalized_key}
             )
-            if duplicate_order:
-                return format_order(duplicate_order), True
+            if duplicate:
+                return format_order(duplicate), True
         raise
     except Exception:
-        db.rollback()
+        if order_document and order_document.get("_id"):
+            db.orders.delete_one({"_id": order_document["_id"]})
+        for product_id, quantity in reversed(reserved_ids):
+            db.products.update_one({"_id": product_id}, {"$inc": {"stock": quantity}})
+        if coupon_usage_updated and coupon:
+            db.coupons.update_one(
+                {"_id": coupon["_id"]}, {"$inc": {"usedCount": -1}}
+            )
+            db.coupon_usages.update_one(
+                {"couponId": coupon["_id"], "userId": user_id},
+                {"$inc": {"usageCount": -1}},
+            )
         raise

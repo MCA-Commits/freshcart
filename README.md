@@ -27,14 +27,11 @@ develops an assigned module on an individual Git feature branch.
   -------------------- --------------------------------------
   Frontend             React.js
   Backend              Python FastAPI
-  Database             MongoDB for product catalogue; SQLite for cart and checkout
+  Database             MongoDB
   API Architecture     REST API
   Version Control      Git
   Repository Hosting   GitHub
   IDE                  Antigravity IDE / Visual Studio Code
-
-> Product catalogue records use MongoDB. Existing cart and checkout data
-> continue to use SQLite.
 
 ## 👥 Team Members and Module Allocation
 
@@ -153,8 +150,7 @@ The application is organized into three logical layers:
     administrative interfaces.
 2.  **Application layer:** Python FastAPI handles application logic and
     REST API requests.
-3.  **Database layer:** MongoDB stores catalogue products; SQLite stores
-    the existing cart and checkout data.
+3.  **Database layer:** MongoDB stores and manages application data.
 
 ``` text
 Customer / Administrator
@@ -166,21 +162,11 @@ Customer / Administrator
       FastAPI REST API
           |
           v
-  MongoDB (catalogue) + SQLite (cart/checkout)
+        MongoDB
 ```
 
 Modules should reuse existing components and APIs rather than
 implementing duplicate functionality.
-
-## Product Catalogue & Search
-
-The catalogue is available at `/products` and `/products/:id` without
-changing the existing home, cart, or checkout screens. Its FastAPI endpoints
-use MongoDB under `/api/catalogue/products` to avoid changing the existing
-`/api/products` integration response.
-
-See [PRODUCT_CATALOGUE.md](./PRODUCT_CATALOGUE.md) for setup, sample data,
-filtering, and API details.
 
 ## 🌿 GitHub Collaboration Workflow
 
@@ -315,7 +301,7 @@ Potential future enhancements include:
   Development Approach   Collaborative Modular Development
   Frontend               React.js
   Backend                Python FastAPI
-  Database               MongoDB (catalogue), SQLite (cart/checkout)
+  Database               MongoDB
   Version Control        Git and GitHub
 
 ## 👥 Team Collaboration
