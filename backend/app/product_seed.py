@@ -2,7 +2,7 @@ from datetime import datetime, time, timedelta, timezone
 
 from .catalogue_db import get_products_collection
 
-SEED_VERSION = 2
+SEED_VERSION = 3
 
 
 def _expiry_in_days(days: int) -> datetime:
@@ -140,6 +140,16 @@ def sample_products() -> list[dict]:
             "image": "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=85",
         },
         {
+            "sku": "FC-BAK-RAGI-003",
+            "productName": "Ragi Cookies",
+            "category": "Bakery",
+            "description": "Crisp, oven-baked ragi cookies made with finger millet.",
+            "price": 70,
+            "stock": 10,
+            "unit": "200 g",
+            "image": "https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=900&q=85",
+        },
+        {
             "sku": "PAN-RCE-005",
             "productName": "Basmati Rice",
             "category": "Pantry",
@@ -193,7 +203,7 @@ def sample_products() -> list[dict]:
     ]
 
 
-def seed_products() -> None:
+def seed_products(update_existing: bool = True) -> None:
     collection = get_products_collection()
     now = datetime.now(timezone.utc)
     for product in sample_products():
@@ -204,23 +214,21 @@ def seed_products() -> None:
             "isActive": True,
             "createdAt": now,
         }
-        collection.update_one(
-            {"sku": document["sku"]},
-            {"$set": document},
-            upsert=True,
-        )
+        update = {"$set": document} if update_existing else {"$setOnInsert": document}
+        collection.update_one({"sku": document["sku"]}, update, upsert=True)
 
 
 def ensure_sample_products() -> None:
     collection = get_products_collection()
     database = collection.database
     marker = database.catalogue_metadata.find_one({"_id": "sample-products"})
-    if (
-        collection.count_documents({}) == 0
-        or marker is None
-        or marker.get("version", 0) < SEED_VERSION
-    ):
+    marker_version = marker.get("version", 0) if marker else 0
+    if collection.count_documents({}) == 0 or marker_version < 2:
         seed_products()
+    else:
+        seed_products(update_existing=False)
+
+    if marker_version < SEED_VERSION:
         database.catalogue_metadata.update_one(
             {"_id": "sample-products"},
             {"$set": {"version": SEED_VERSION}},

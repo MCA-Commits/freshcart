@@ -158,8 +158,9 @@ def test_sample_seed_migrates_demo_products_once_and_keeps_custom_products(monke
     migrated = collection.find_one({"sku": "FRU-APL-001"})
     assert migrated["productName"] == "Kashmiri Apples"
     assert migrated["price"] == 220
+    assert collection.find_one({"sku": "FC-BAK-RAGI-003"})["productName"] == "Ragi Cookies"
     assert collection.find_one({"sku": "CUSTOM-001"})["productName"] == "Custom Grocery"
-    assert collection.count_documents({}) == 18
+    assert collection.count_documents({}) == 19
 
     collection.update_one({"sku": "FRU-APL-001"}, {"$set": {"price": 250}})
     product_seed.ensure_sample_products()

@@ -364,4 +364,3 @@ complete online grocery delivery application.
 ## 📄 License
 
 This project is developed for academic and educational purposes.
-changes by dhivya
