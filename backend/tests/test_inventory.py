@@ -16,6 +16,7 @@ from app.database import (
     mongomock_snapshot_path,
 )  # noqa: E402
 from app.main import app  # noqa: E402
+from app.seed import seed_database  # noqa: E402
 from app.services.inventory_service import sync_catalogue_to_inventory  # noqa: E402
 
 
@@ -142,6 +143,22 @@ def test_inventory_rejects_unsupported_product_image_scheme(inv_client):
 
     assert response.status_code == 400
     assert "HTTP(S) URL" in response.json()["message"]
+
+
+def test_seed_database_includes_extended_inventory_categories(inv_client):
+    _, db = inv_client
+
+    seed_database(db)
+
+    category_names = {category["name"] for category in db.categories.find()}
+    assert {
+        "Frozen foods",
+        "Meat & seafood",
+        "Household",
+        "Personal care",
+        "Baby care",
+        "Pet supplies",
+    }.issubset(category_names)
 
 
 def test_catalogue_sync_and_auth_profile_lifecycle(inv_client):
