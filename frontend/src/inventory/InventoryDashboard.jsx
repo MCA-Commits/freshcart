@@ -7,6 +7,7 @@ const emptyProduct = {
   sku: "",
   name: "",
   description: "",
+  image_url: null,
   category_id: null,
   price: 0,
   quantity: 0,
@@ -28,6 +29,31 @@ function formatTime(value) {
   }).format(new Date(value));
 }
 
+function ProductThumbnail({ product }) {
+  if (product.image_url) {
+    return (
+      <img
+        className="product-thumbnail"
+        src={product.image_url}
+        alt=""
+        loading="lazy"
+      />
+    );
+  }
+  return (
+    <div className="product-initial">
+      {product.name.slice(0, 1).toUpperCase()}
+    </div>
+  );
+}
+
+function ProductCardImage({ product }) {
+  if (product.image_url) {
+    return <img src={product.image_url} alt="" loading="lazy" />;
+  }
+  return <span>{product.name.slice(0, 1).toUpperCase()}</span>;
+}
+
 export default function InventoryDashboard() {
   const [view, setView] = useState("overview");
   const [products, setProducts] = useState([]);
@@ -36,15 +62,17 @@ export default function InventoryDashboard() {
   const [expiring, setExpiring] = useState([]);
   const [history, setHistory] = useState([]);
   const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
   const [loading, setLoading] = useState(true);
+  const [lastUpdated, setLastUpdated] = useState(null);
   const [error, setError] = useState("");
   const [productDialog, setProductDialog] = useState(false);
   const [stockDialog, setStockDialog] = useState(null);
   const [categoryDialog, setCategoryDialog] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const reload = useCallback(async () => {
-    setLoading(true);
+  const reload = useCallback(async (background = false) => {
+    if (!background) setLoading(true);
     setError("");
     try {
       const [productRows, categoryRows] = await Promise.all([
@@ -61,6 +89,7 @@ export default function InventoryDashboard() {
       setLowStock(alerts);
       setExpiring(expiryRows);
       setHistory(movements);
+      setLastUpdated(new Date());
     } catch (requestError) {
       setError(
         requestError instanceof Error
@@ -68,12 +97,14 @@ export default function InventoryDashboard() {
           : "Could not load inventory data",
       );
     } finally {
-      setLoading(false);
+      if (!background) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void reload();
+    const interval = window.setInterval(() => void reload(true), 10_000);
+    return () => window.clearInterval(interval);
   }, [reload]);
 
   const categoryNames = useMemo(
@@ -82,13 +113,15 @@ export default function InventoryDashboard() {
   );
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return products;
-    return products.filter((product) =>
-      `${product.name} ${product.sku} ${categoryNames.get(product.category_id ?? "") || ""}`
-        .toLowerCase()
-        .includes(query),
-    );
-  }, [products, search, categoryNames]);
+    return products.filter((product) => {
+      const matchesCategory =
+        !categoryFilter || product.category_id === categoryFilter;
+      const searchableText =
+        `${product.name} ${product.sku} ${categoryNames.get(product.category_id ?? "") || ""}`.toLowerCase();
+      return matchesCategory && (!query || searchableText.includes(query));
+    });
+  }, [products, search, categoryFilter, categoryNames]);
+  const unavailable = !lastUpdated && Boolean(error);
 
   async function runAction(action) {
     setSaving(true);
@@ -206,9 +239,21 @@ export default function InventoryDashboard() {
               <span className="crumb-slash">/</span>
               <strong>Inventory</strong>
             </div>
-            <div className="topbar-status">
-              <span /> Inventory workspace
-            </div>
+            <button
+              className="topbar-status live-status"
+              onClick={() => void reload(true)}
+              title="Refresh inventory now"
+            >
+              <span />
+              Live ·{" "}
+              {lastUpdated
+                ? `Updated ${lastUpdated.toLocaleTimeString("en-IN", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                  })}`
+                : "Connecting"}
+            </button>
           </header>
 
           <div className="content">
@@ -227,7 +272,9 @@ export default function InventoryDashboard() {
                 expiring={expiring}
                 categories={categories}
                 loading={loading}
+                unavailable={unavailable}
                 categoryNames={categoryNames}
+                onRetry={() => void reload(true)}
                 onManageProducts={() => setView("products")}
                 onAdjustStock={setStockDialog}
                 onViewHistory={() => setView("history")}
@@ -239,8 +286,12 @@ export default function InventoryDashboard() {
                 categories={categories}
                 categoryNames={categoryNames}
                 search={search}
+                categoryFilter={categoryFilter}
                 loading={loading}
+                unavailable={unavailable}
+                onRetry={() => void reload()}
                 onSearch={setSearch}
+                onCategoryChange={setCategoryFilter}
                 onAdd={() => setProductDialog(null)}
                 onEdit={(product) => setProductDialog(product)}
                 onArchive={archiveProduct}
@@ -354,7 +405,9 @@ function Overview({
   expiring,
   categories,
   loading,
+  unavailable,
   categoryNames,
+  onRetry,
   onManageProducts,
   onAdjustStock,
   onViewHistory,
@@ -383,31 +436,59 @@ function Overview({
           </button>
         }
       />
+      <section className="inventory-hero" aria-label="FreshCart product catalogue">
+        <div className="inventory-hero-copy">
+          <span className="inventory-hero-kicker">A FRESHER WAY TO WORK</span>
+          <h2>Good food starts with a clear view.</h2>
+          <p>
+            Browse your grocery catalogue, keep shelves stocked, and spot what
+            needs attention.
+          </p>
+          <button
+            className="inventory-hero-button"
+            onClick={onManageProducts}
+          >
+            Browse products <span aria-hidden="true">→</span>
+          </button>
+          <span className="inventory-hero-note">
+            <span /> Inventory syncs every 10 seconds
+          </span>
+        </div>
+        <div className="inventory-hero-image">
+          <img
+            src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1100&q=85"
+            alt="Fresh produce at a grocery market"
+          />
+          <span className="inventory-hero-image-label">
+            Fresh picks, all in one place
+          </span>
+        </div>
+      </section>
       <section className="stats-grid" aria-label="Inventory summary">
         <StatCard
           label="Active products"
-          value={activeProducts.length}
-          note={`${categories.length} categories`}
+          value={unavailable || loading ? "—" : activeProducts.length}
+          note={unavailable ? "API unavailable" : `${categories.length} categories`}
           icon="□"
           tone="green"
         />
         <StatCard
           label="Units in stock"
-          value={stockUnits.toLocaleString()}
-          note={`${inStockCount} products available`}
+          value={unavailable || loading ? "—" : stockUnits.toLocaleString()}
+          note={unavailable ? "Waiting for inventory API" : `${inStockCount} products available`}
           icon="▤"
           tone="blue"
         />
         <StatCard
           label="Low stock"
-          value={loading ? "—" : lowStock.length}
+          value={unavailable || loading ? "—" : lowStock.length}
           note="At or below threshold"
           icon="!"
           tone="amber"
         />
         <StatCard
           label="Expiring soon"
-          value={loading ? "—" : expiring.length}
+          value={unavailable || loading ? "—" : expiring.length}
           note="Within the next 30 days"
           icon="◷"
           tone="rose"
@@ -424,7 +505,9 @@ function Overview({
               starts. Explore and edit them freely.
             </p>
           </div>
-          <span className="sample-count">{products.length} products</span>
+          <span className="sample-count">
+            {unavailable || loading ? "—" : products.length} products
+          </span>
         </div>
         <div className="quick-steps">
           <button className="quick-step" onClick={onManageProducts}>
@@ -472,6 +555,8 @@ function Overview({
           </div>
           {loading ? (
             <Loading />
+          ) : unavailable ? (
+            <UnavailableState onRetry={onRetry} />
           ) : lowStock.length === 0 ? (
             <EmptyState
               title="All stocked up"
@@ -481,9 +566,7 @@ function Overview({
             <div className="alert-list">
               {lowStock.slice(0, 5).map((product) => (
                 <div className="alert-row" key={product.id}>
-                  <div className="product-initial">
-                    {product.name.slice(0, 1).toUpperCase()}
-                  </div>
+                  <ProductThumbnail product={product} />
                   <div className="alert-product">
                     <strong>{product.name}</strong>
                     <span>
@@ -522,6 +605,8 @@ function Overview({
           </div>
           {loading ? (
             <Loading />
+          ) : unavailable ? (
+            <UnavailableState onRetry={onRetry} />
           ) : expiring.length === 0 ? (
             <EmptyState
               title="Nothing expiring soon"
@@ -565,15 +650,41 @@ function Overview({
         </div>
         {loading ? (
           <Loading />
-        ) : (
-          <ProductTable
-            products={activeProducts.slice(0, 5)}
-            categories={categoryNames}
-            onEdit={onManageProducts}
-            onArchive={onManageProducts}
-            onAdjustStock={onAdjustStock}
-            compact
+        ) : unavailable ? (
+          <UnavailableState onRetry={onRetry} />
+        ) : activeProducts.length === 0 ? (
+          <EmptyState
+            title="Your catalogue is ready"
+            text="Add a product to see its photo and stock details here."
           />
+        ) : (
+          <div className="overview-product-grid">
+            {activeProducts.slice(0, 4).map((product) => (
+              <button
+                className="overview-product"
+                key={product.id}
+                onClick={onManageProducts}
+                aria-label={`Browse ${product.name} in the catalogue`}
+              >
+                <span className="overview-product-image">
+                  <ProductCardImage product={product} />
+                </span>
+                <span className="overview-product-copy">
+                  <span>
+                    {categoryNames.get(product.category_id ?? "") || "Grocery"}
+                  </span>
+                  <strong>{product.name}</strong>
+                  <small>
+                    ₹{Number(product.price).toFixed(2)}{" "}
+                    <i aria-hidden="true">·</i> {product.quantity} in stock
+                  </small>
+                </span>
+                <span className="overview-product-arrow" aria-hidden="true">
+                  ↗
+                </span>
+              </button>
+            ))}
+          </div>
         )}
       </section>
     </>
@@ -599,8 +710,12 @@ function ProductsView({
   categories,
   categoryNames,
   search,
+  categoryFilter,
   loading,
+  unavailable,
+  onRetry,
   onSearch,
+  onCategoryChange,
   onAdd,
   onEdit,
   onArchive,
@@ -628,14 +743,32 @@ function ProductsView({
             <label className="search-box">
               <span>⌕</span>
               <input
+                aria-label="Search products"
                 value={search}
                 onChange={(event) => onSearch(event.target.value)}
-                placeholder="Search products or SKU"
+                placeholder="Search name, SKU or category"
               />
+            </label>
+            <label className="filter-select">
+              <span className="sr-only">Filter by category</span>
+              <select
+                value={categoryFilter}
+                onChange={(event) => onCategoryChange(event.target.value)}
+              >
+                <option value="">All categories</option>
+                {categories.map((category) => (
+                  <option value={category.id} key={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
             </label>
             <button
               className="button button-outline"
-              onClick={() => onSearch("")}
+              onClick={() => {
+                onSearch("");
+                onCategoryChange("");
+              }}
             >
               Clear
             </button>
@@ -643,13 +776,15 @@ function ProductsView({
         </div>
         {loading ? (
           <Loading />
+        ) : unavailable ? (
+          <UnavailableState onRetry={onRetry} />
         ) : products.length === 0 ? (
           <EmptyState
             title="No products found"
             text="Add a product or change your search."
           />
         ) : (
-          <ProductTable
+          <ProductGrid
             products={products}
             categories={categoryNames}
             onEdit={onEdit}
@@ -665,110 +800,74 @@ function ProductsView({
   );
 }
 
-function ProductTable({
-  products,
-  categories,
-  onEdit,
-  onArchive,
-  onAdjustStock,
-  compact = false,
-}) {
+function ProductGrid({ products, categories, onEdit, onArchive, onAdjustStock }) {
   return (
-    <div className={`table-wrap${compact ? " compact-table" : ""}`}>
-      <table className="data-table">
-        <thead>
-          <tr>
-            <th>Product</th>
-            <th>Category</th>
-            <th>Price</th>
-            <th>Stock</th>
-            <th>Expiry date</th>
-            <th>Status</th>
-            <th>
-              <span className="sr-only">Actions</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {products.map((product) => {
-            const status = !product.is_active
-              ? "Archived"
-              : !product.is_available
-                ? "Unavailable"
-                : product.quantity <= product.low_stock_threshold
-                  ? "Low stock"
-                  : "In stock";
-            return (
-              <tr key={product.id}>
-                <td data-label="Product">
-                  <div className="table-product">
-                    <div className="product-initial">
-                      {product.name.slice(0, 1).toUpperCase()}
-                    </div>
-                    <div>
-                      <strong>{product.name}</strong>
-                      <span>SKU {product.sku}</span>
-                    </div>
-                  </div>
-                </td>
-                <td data-label="Category">
-                  {categories.get(product.category_id ?? "") || "Uncategorized"}
-                </td>
-                <td data-label="Price">₹{Number(product.price).toFixed(2)}</td>
-                <td data-label="Stock">
-                  <div className="stock-value">
-                    <strong>{product.quantity}</strong>
-                    <span>units</span>
-                  </div>
-                </td>
-                <td data-label="Expiry">{formatDate(product.expiry_date)}</td>
-                <td data-label="Status">
-                  <span
-                    className={`status-badge ${status.toLowerCase().replace(" ", "-")}`}
+    <div className="product-grid">
+      {products.map((product) => {
+        const status = !product.is_active
+          ? "Archived"
+          : !product.is_available
+            ? "Unavailable"
+            : product.quantity <= product.low_stock_threshold
+              ? "Low stock"
+              : "In stock";
+        return (
+          <article className="product-card" key={product.id}>
+            <div className="product-card-image">
+              <ProductCardImage product={product} />
+              <span
+                className={`status-badge ${status.toLowerCase().replace(" ", "-")}`}
+              >
+                <span />
+                {status}
+              </span>
+            </div>
+            <div className="product-card-body">
+              <div className="product-card-heading">
+                <div>
+                  <h3>{product.name}</h3>
+                  <span>SKU {product.sku}</span>
+                </div>
+                <strong>₹{Number(product.price).toFixed(2)}</strong>
+              </div>
+              <p>{product.description || "No product description added."}</p>
+              <div className="product-card-meta">
+                <span>{categories.get(product.category_id ?? "") || "Uncategorized"}</span>
+                <span>{product.quantity} units</span>
+                <span>{formatDate(product.expiry_date)}</span>
+              </div>
+              <div className="product-card-actions">
+                {product.is_active && (
+                  <button
+                    className="button button-outline"
+                    onClick={() => onAdjustStock(product)}
                   >
-                    <span />
-                    {status}
-                  </span>
-                </td>
-                <td data-label="Actions">
-                  <div className="row-actions">
-                    {!compact && product.is_active && (
-                      <button
-                        className="icon-button"
-                        title="Adjust stock"
-                        aria-label={`Adjust ${product.name} stock`}
-                        onClick={() => onAdjustStock(product)}
-                      >
-                        ±
-                      </button>
-                    )}
-                    {!compact && (
-                      <button
-                        className="icon-button"
-                        title="Edit product"
-                        aria-label={`Edit ${product.name}`}
-                        onClick={() => onEdit(product)}
-                      >
-                        ✎
-                      </button>
-                    )}
-                    {!compact && product.is_active && (
-                      <button
-                        className="icon-button danger-icon"
-                        title="Archive product"
-                        aria-label={`Archive ${product.name}`}
-                        onClick={() => onArchive(product)}
-                      >
-                        ×
-                      </button>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                    Adjust stock
+                  </button>
+                )}
+                <button
+                  className="icon-button"
+                  title="Edit product"
+                  aria-label={`Edit ${product.name}`}
+                  onClick={() => onEdit(product)}
+                >
+                  ✎
+                </button>
+                {product.is_active && (
+                  <button
+                    className="icon-button danger-icon"
+                    title="Archive product"
+                    aria-label={`Archive ${product.name}`}
+                    onClick={() => onArchive(product)}
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            </div>
+          </article>
+        );
+      })}
     </div>
   );
 }
@@ -915,6 +1014,7 @@ function ProductModal({ product, categories, saving, onClose, onSubmit }) {
           sku: product.sku,
           name: product.name,
           description: product.description,
+          image_url: product.image_url,
           category_id: product.category_id,
           price: Number(product.price),
           quantity: product.quantity,
@@ -926,6 +1026,26 @@ function ProductModal({ product, categories, saving, onClose, onSubmit }) {
 
   function change(key, value) {
     setDraft((current) => ({ ...current, [key]: value }));
+  }
+
+  function browseImage(file) {
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      window.alert("Choose a PNG, JPEG, or WebP image.");
+      return;
+    }
+    if (file.size > 2_000_000) {
+      window.alert("Choose an image smaller than 2 MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        change("image_url", reader.result);
+      }
+    };
+    reader.onerror = () => window.alert("The selected image could not be read.");
+    reader.readAsDataURL(file);
   }
 
   return (
@@ -958,6 +1078,46 @@ function ProductModal({ product, categories, saving, onClose, onSubmit }) {
             placeholder="e.g. FR-AVO-01"
           />
         </label>
+        <div className="image-field field-full">
+          <div className="image-preview">
+            {draft.image_url ? (
+              <img src={draft.image_url} alt="Product preview" />
+            ) : (
+              <span>Product image</span>
+            )}
+          </div>
+          <div className="image-field-controls">
+            <label className="field">
+              <span>Upload product image</span>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(event) => browseImage(event.target.files?.[0])}
+              />
+            </label>
+            <label className="field">
+              <span>Or paste an image link</span>
+              <input
+                type="url"
+                maxLength={2048}
+                value={draft.image_url?.startsWith("data:") ? "" : draft.image_url || ""}
+                onChange={(event) =>
+                  change("image_url", event.target.value || null)
+                }
+                placeholder="https://example.com/product.jpg"
+              />
+            </label>
+            {draft.image_url && (
+              <button
+                type="button"
+                className="button button-outline"
+                onClick={() => change("image_url", null)}
+              >
+                Remove image
+              </button>
+            )}
+          </div>
+        </div>
         <label className="field">
           <span>Category</span>
           <select
@@ -1254,6 +1414,19 @@ function Loading() {
     <div className="loading-state">
       <span className="spinner" />
       Loading inventory...
+    </div>
+  );
+}
+
+function UnavailableState({ onRetry }) {
+  return (
+    <div className="empty-state" role="status">
+      <div className="empty-icon">!</div>
+      <strong>Inventory API unavailable</strong>
+      <span>Check the backend connection and try again.</span>
+      <button className="button button-outline" onClick={onRetry}>
+        Retry
+      </button>
     </div>
   );
 }

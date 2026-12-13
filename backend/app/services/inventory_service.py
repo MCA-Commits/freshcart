@@ -45,6 +45,7 @@ def _to_date_iso(value: Any) -> str | None:
 def product_to_document(values: dict[str, Any]) -> dict[str, Any]:
     now = utc_now()
     document = values.copy()
+    document["image"] = document.get("image_url") or ""
     document["category_id"] = (
         ObjectId(document["category_id"]) if document.get("category_id") else None
     )
@@ -63,6 +64,11 @@ def product_to_response(document: dict[str, Any]) -> dict[str, Any]:
         "sku": document.get("sku", ""),
         "name": document.get("name") or document.get("productName") or "Product",
         "description": document.get("description", ""),
+        "image_url": (
+            document.get("image_url")
+            if "image_url" in document
+            else document.get("image")
+        ),
         "category_id": str(document["category_id"]) if document.get("category_id") else None,
         "price": _to_decimal(document.get("price", 0)),
         "quantity": int(document.get("quantity", document.get("stock", 0))),
@@ -123,6 +129,13 @@ def _sync_product_to_catalogue(database: Database[dict[str, Any]], product_doc: 
     qty = int(product_doc.get("quantity", 0))
     is_active = bool(product_doc.get("is_active", True))
     price_float = float(_to_decimal(product_doc.get("price", 0)))
+    image = (
+        product_doc.get("image_url")
+        if "image_url" in product_doc
+        else product_doc.get("image", "")
+    )
+    if not image:
+        image = f"https://placehold.co/400x300?text={product_doc['name'].replace(' ', '+')}"
     existing_cat = database.catalogue_products.find_one(
         {"$or": [{"_id": product_doc["_id"]}, {"sku": product_doc["sku"]}]}
     )
@@ -132,6 +145,7 @@ def _sync_product_to_catalogue(database: Database[dict[str, Any]], product_doc: 
         "name": product_doc["name"],
         "category": cat_name,
         "description": product_doc.get("description", ""),
+        "image": image,
         "price": price_float,
         "stock": qty,
         "lowStockThreshold": int(product_doc.get("low_stock_threshold", 5)),
@@ -151,7 +165,6 @@ def _sync_product_to_catalogue(database: Database[dict[str, Any]], product_doc: 
                 "_id": product_doc["_id"],
                 **update_fields,
                 "unit": product_doc.get("unit", "1 unit"),
-                "image": product_doc.get("image") or f"https://placehold.co/400x300?text={product_doc['name'].replace(' ', '+')}",
                 "createdAt": product_doc.get("created_at") or utc_now(),
             }
         )
@@ -206,6 +219,7 @@ def sync_catalogue_to_inventory(database: Database[dict[str, Any]]) -> None:
                 "stock": qty,
                 "unit": item.get("unit", "1 unit"),
                 "image": item.get("image", ""),
+                "image_url": item.get("image") or None,
                 "low_stock_threshold": int(item.get("lowStockThreshold", 5)),
                 "expiry_date": expiry_iso,
                 "is_active": bool(item.get("isActive", True)),
@@ -317,10 +331,12 @@ def update_product(
         changes["category_id"] = _category_id_exists(database, changes["category_id"])
     if "price" in changes and changes["price"] is not None:
         changes["price"] = Decimal128(str(changes["price"]))
+    if "image_url" in changes:
+        changes["image"] = changes["image_url"] or ""
     if "expiry_date" in changes and changes["expiry_date"] is not None:
         changes["expiry_date"] = changes["expiry_date"].isoformat()
     for field, value in changes.items():
-        if value is None and field not in {"category_id", "expiry_date"}:
+        if value is None and field not in {"category_id", "expiry_date", "image_url"}:
             raise HTTPException(status_code=422, detail=f"{field} cannot be null")
     changes["updated_at"] = utc_now()
 

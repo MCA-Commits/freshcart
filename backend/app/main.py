@@ -6,7 +6,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from .database import get_database, init_db
+from .database import (
+    get_database,
+    init_db,
+    load_mock_snapshot,
+    mongomock_snapshot_path,
+    save_mock_snapshot,
+    uses_mongomock_fallback,
+)
 from .product_seed import ensure_sample_products
 from .routers import (
     addresses,
@@ -25,11 +32,15 @@ from .services.inventory_service import sync_catalogue_to_inventory
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     if "pytest" not in sys.modules:
-        init_db()
         db = get_database()
+        if uses_mongomock_fallback():
+            load_mock_snapshot(db, mongomock_snapshot_path())
+        init_db()
         ensure_sample_products()
         seed_database(db)
         sync_catalogue_to_inventory(db)
+        if uses_mongomock_fallback():
+            save_mock_snapshot(db, mongomock_snapshot_path())
     yield
 
 
@@ -52,6 +63,18 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def persist_mock_mutations(request: Request, call_next):
+    response = await call_next(request)
+    if (
+        uses_mongomock_fallback()
+        and request.method in {"POST", "PUT", "PATCH", "DELETE"}
+        and response.status_code < 400
+    ):
+        save_mock_snapshot(get_database(), mongomock_snapshot_path())
+    return response
 
 
 @app.exception_handler(HTTPException)
@@ -82,11 +105,12 @@ async def unhandled_exception_handler(_request: Request, exc: Exception):
 
 @app.get("/api/health")
 def health_check():
-    get_database().command("ping")
+    if not uses_mongomock_fallback():
+        get_database().command("ping")
     return {
         "success": True,
         "module": "freshcart",
-        "database": "mongodb",
+        "database": "mongomock" if uses_mongomock_fallback() else "mongodb",
         "status": "ok",
     }
 

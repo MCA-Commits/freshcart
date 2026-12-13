@@ -4,6 +4,22 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
 
+def _clean_image_url(value: str | None) -> str | None:
+    if value is None or not value.strip():
+        return None
+    cleaned = value.strip()
+    if cleaned.startswith(("https://", "http://")):
+        return cleaned
+    supported_uploads = (
+        "data:image/png;base64,",
+        "data:image/jpeg;base64,",
+        "data:image/webp;base64,",
+    )
+    if not cleaned.startswith(supported_uploads):
+        raise ValueError("Image must be an HTTP(S) URL or PNG, JPEG, or WebP upload")
+    return cleaned
+
+
 class CategoryCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -51,6 +67,7 @@ class InventoryProductCreate(BaseModel):
     sku: str = Field(min_length=1, max_length=64)
     name: str = Field(min_length=1, max_length=120)
     description: str = Field(default="", max_length=2000)
+    image_url: str | None = Field(default=None, max_length=3_000_000)
     category_id: str | None = None
     price: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
     quantity: int = Field(default=0, ge=0)
@@ -73,6 +90,11 @@ class InventoryProductCreate(BaseModel):
             raise ValueError("Product name cannot be blank")
         return cleaned
 
+    @field_validator("image_url")
+    @classmethod
+    def validate_image_url(cls, value: str | None) -> str | None:
+        return _clean_image_url(value)
+
 
 class InventoryProductUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -80,6 +102,7 @@ class InventoryProductUpdate(BaseModel):
     sku: str | None = Field(default=None, min_length=1, max_length=64)
     name: str | None = Field(default=None, min_length=1, max_length=120)
     description: str | None = Field(default=None, max_length=2000)
+    image_url: str | None = Field(default=None, max_length=3_000_000)
     category_id: str | None = None
     price: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
     low_stock_threshold: int | None = Field(default=None, ge=0)
@@ -106,12 +129,18 @@ class InventoryProductUpdate(BaseModel):
             raise ValueError("Product name cannot be blank")
         return cleaned
 
+    @field_validator("image_url")
+    @classmethod
+    def validate_image_url(cls, value: str | None) -> str | None:
+        return _clean_image_url(value)
+
 
 class InventoryProductRead(BaseModel):
     id: str
     sku: str
     name: str
     description: str
+    image_url: str | None
     category_id: str | None
     price: Decimal
     quantity: int
