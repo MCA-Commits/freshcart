@@ -10,6 +10,7 @@ from bson.decimal128 import Decimal128
 from fastapi import Depends, HTTPException
 from pymongo import ASCENDING, DESCENDING, MongoClient, ReturnDocument
 from pymongo.database import Database
+from pymongo.errors import ConfigurationError
 
 from .settings import get_settings
 
@@ -49,7 +50,11 @@ def get_mongo_client() -> Any:
 
 
 def get_database() -> Database:
-    return get_mongo_client().get_default_database()
+    client = get_mongo_client()
+    try:
+        return client.get_default_database()
+    except ConfigurationError:
+        return client[os.getenv("MONGO_DB_NAME", "freshcart")]
 
 
 def get_db() -> Iterator[Database]:
