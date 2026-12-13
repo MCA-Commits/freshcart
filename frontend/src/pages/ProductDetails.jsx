@@ -119,6 +119,7 @@ function ProductDetails() {
                 : "Out of stock"}
           </p>
           <div className="inventory-details">
+            <p><span>Pack size</span><strong>{product.unit || "1 unit"}</strong></p>
             {product.sku && <p><span>SKU</span><strong>{product.sku}</strong></p>}
             <p><span>Stock quantity</span><strong>{product.stock} units</strong></p>
             <p><span>Low-stock alert</span><strong>{product.lowStockThreshold ?? 5} units</strong></p>

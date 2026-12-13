@@ -6,43 +6,37 @@ function expiryInDays(days) {
 }
 
 const products = [
-  ["FC-FRU-FUJ-001", "Fuji Apples", "Fruits", 180, 32, "Crisp, naturally sweet Fuji apples.", "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?auto=format&fit=crop&w=900&q=85"],
-  ["FRU-APL-001", "Honeycrisp Apples", "Fruits", 349, 18, "Crisp, sweet apples sold by the bag.", "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?auto=format&fit=crop&w=900&q=85", 6],
-  ["FC-FRU-BAN-002", "Organic Bananas", "Fruits", 60, 0, "Ripe organic bananas with a creamy texture.", "https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&w=900&q=85"],
-  ["FC-FRU-STR-003", "Strawberries", "Fruits", 120, 18, "Juicy, bright-red strawberries.", "https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=900&q=85"],
-  ["VEG-SPN-002", "Baby Spinach", "Vegetables", 35, 4, "Tender pre-washed baby spinach leaves.", "https://images.unsplash.com/photo-1576045057995-568f588f82fb?auto=format&fit=crop&w=900&q=85", 8, 12],
-  ["FC-VEG-TOM-002", "Heirloom Tomatoes", "Vegetables", 80, 11, "Ripe heirloom tomatoes with garden-fresh flavour.", "https://images.unsplash.com/photo-1546094096-0df4bcaaa337?auto=format&fit=crop&w=900&q=85"],
-  ["FC-VEG-AVO-003", "Avocados", "Vegetables", 70, 20, "Creamy Hass avocados, ready for toast or salads.", "https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?auto=format&fit=crop&w=900&q=85"],
-  ["DAI-MLK-003", "Whole Milk", "Dairy", 68, 2, "Fresh whole milk, gently pasteurised.", "https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=900&q=85", 6, 5],
-  ["FC-DAI-YOG-002", "Greek Yogurt", "Dairy", 90, 12, "Thick and creamy plain Greek yogurt.", "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=85"],
-  ["FC-DAI-CHED-003", "Farmhouse Cheddar", "Dairy", 220, 0, "Mature farmhouse cheddar with a full-bodied flavour.", "https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?auto=format&fit=crop&w=900&q=85"],
-  ["BAK-BRD-004", "Sourdough Bread", "Bakery", 180, 0, "Small-batch sourdough loaf with a crisp crust.", "https://images.unsplash.com/photo-1585478259715-876acc5be8eb?auto=format&fit=crop&w=900&q=85", 3, 3],
-  ["FC-BAK-CRO-002", "Butter Croissants", "Bakery", 120, 14, "Golden, flaky all-butter croissants.", "https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=900&q=85"],
-  ["PAN-RCE-005", "Jasmine Rice", "Pantry", 90, 24, "Fragrant long-grain jasmine rice.", "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=900&q=85", 6],
-  ["FC-BEV-OJ-001", "Cold-Pressed Orange Juice", "Beverages", 120, 9, "Cold-pressed orange juice with no added sugar.", "https://images.unsplash.com/photo-1600271886742-f049cd451bba?auto=format&fit=crop&w=900&q=85"],
-  ["FC-BEV-WATER-002", "Sparkling Water", "Beverages", 40, 36, "Lightly sparkling mineral water.", "https://images.unsplash.com/photo-1606168094336-48f2057b4c85?auto=format&fit=crop&w=900&q=85"],
-  ["FC-SNK-CHIPS-001", "Sea Salt Potato Chips", "Snacks", 30, 22, "Crunchy kettle-cooked potato chips.", "https://images.unsplash.com/photo-1566478989037-eec170784d0b?auto=format&fit=crop&w=900&q=85"],
-  ["FC-SNK-NUTS-002", "Mixed Nuts", "Snacks", 180, 7, "A wholesome blend of roasted almonds, cashews, and pecans.", "https://images.unsplash.com/photo-1536591375667-f41c6999a68f?auto=format&fit=crop&w=900&q=85"],
+  { sku: "FC-FRU-FUJ-001", productName: "Alphonso Mangoes", category: "Fruits", price: 180, stock: 32, unit: "1 kg", description: "Sweet, juicy Alphonso mangoes from Ratnagiri.", image: "https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=900&q=85" },
+  { sku: "FRU-APL-001", productName: "Kashmiri Apples", category: "Fruits", price: 220, stock: 18, lowStockThreshold: 6, unit: "1 kg", description: "Crisp, naturally sweet apples grown in Kashmir.", image: "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?auto=format&fit=crop&w=900&q=85" },
+  { sku: "FC-FRU-BAN-002", productName: "Robusta Bananas", category: "Fruits", price: 60, stock: 0, unit: "1 dozen", description: "Fresh Robusta bananas, a popular everyday Indian fruit.", image: "https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&w=900&q=85" },
+  { sku: "FC-FRU-STR-003", productName: "Nagpur Oranges", category: "Fruits", price: 80, stock: 18, unit: "1 kg", description: "Juicy Nagpur oranges with a bright, sweet flavour.", image: "https://images.unsplash.com/photo-1547514701-42782101795e?auto=format&fit=crop&w=900&q=85" },
+  { sku: "VEG-SPN-002", productName: "Palak (Spinach)", category: "Vegetables", price: 35, stock: 4, lowStockThreshold: 8, expiryDays: 12, unit: "1 bunch", description: "Fresh Indian spinach leaves for dals, curries, and saag.", image: "https://images.unsplash.com/photo-1576045057995-568f588f82fb?auto=format&fit=crop&w=900&q=85" },
+  { sku: "FC-VEG-TOM-002", productName: "Farm Fresh Tomatoes", category: "Vegetables", price: 40, stock: 11, unit: "1 kg", description: "Ripe tomatoes selected for everyday Indian cooking.", image: "https://images.unsplash.com/photo-1546094096-0df4bcaaa337?auto=format&fit=crop&w=900&q=85" },
+  { sku: "FC-VEG-AVO-003", productName: "Fresh Potatoes", category: "Vegetables", price: 30, stock: 20, unit: "1 kg", description: "Everyday potatoes for curries, parathas, and snacks.", image: "https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=900&q=85" },
+  { sku: "DAI-MLK-003", productName: "Toned Milk", category: "Dairy", price: 68, stock: 2, lowStockThreshold: 6, expiryDays: 5, unit: "1 litre", description: "Fresh pasteurised toned milk for tea, coffee, and daily use.", image: "https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=900&q=85" },
+  { sku: "FC-DAI-YOG-002", productName: "Fresh Curd", category: "Dairy", price: 45, stock: 12, unit: "500 g", description: "Creamy set curd, a staple for meals and refreshments.", image: "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=85" },
+  { sku: "FC-DAI-CHED-003", productName: "Fresh Paneer", category: "Dairy", price: 90, stock: 0, unit: "200 g", description: "Soft fresh paneer for curries, tikka, and home cooking.", image: "https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?auto=format&fit=crop&w=900&q=85" },
+  { sku: "BAK-BRD-004", productName: "Whole Wheat Bread", category: "Bakery", price: 55, stock: 0, lowStockThreshold: 3, expiryDays: 3, unit: "400 g loaf", description: "Soft whole wheat bread baked for everyday sandwiches and toast.", image: "https://images.unsplash.com/photo-1585478259715-876acc5be8eb?auto=format&fit=crop&w=900&q=85" },
+  { sku: "FC-BAK-CRO-002", productName: "Fresh Pav", category: "Bakery", price: 35, stock: 14, unit: "6 pieces", description: "Soft Mumbai-style pav, baked fresh for snacks and meals.", image: "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=85" },
+  { sku: "PAN-RCE-005", productName: "Basmati Rice", category: "Pantry", price: 90, stock: 24, lowStockThreshold: 6, unit: "1 kg", description: "Aromatic Indian basmati rice with long, fluffy grains.", image: "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=900&q=85" },
+  { sku: "FC-BEV-OJ-001", productName: "Tender Coconut Water", category: "Beverages", price: 60, stock: 9, unit: "200 ml", description: "Refreshing tender coconut water, a natural Indian favourite.", image: "https://images.unsplash.com/photo-1534353473418-4cfa6c56fd38?auto=format&fit=crop&w=900&q=85" },
+  { sku: "FC-BEV-WATER-002", productName: "Masala Chai Tea", category: "Beverages", price: 180, stock: 36, unit: "250 g", description: "A fragrant blend of tea leaves and Indian chai spices.", image: "https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=900&q=85" },
+  { sku: "FC-SNK-CHIPS-001", productName: "Banana Chips", category: "Snacks", price: 50, stock: 22, unit: "200 g", description: "Crispy banana chips, a popular savoury Indian snack.", image: "https://images.unsplash.com/photo-1566478989037-eec170784d0b?auto=format&fit=crop&w=900&q=85" },
+  { sku: "FC-SNK-NUTS-002", productName: "Masala Peanuts", category: "Snacks", price: 80, stock: 7, unit: "250 g", description: "Crunchy roasted peanuts tossed with a lively Indian masala.", image: "https://images.unsplash.com/photo-1536591375667-f41c6999a68f?auto=format&fit=crop&w=900&q=85" },
 ];
 
 const sampleProducts = products.map(
-  ([sku, productName, category, price, stock, description, image, lowStockThreshold = 5, expiryDays], index) => {
-    const expiryDate = expiryDays ? expiryInDays(expiryDays) : null;
+  (product, index) => {
+    const expiryDate = product.expiryDays ? expiryInDays(product.expiryDays) : null;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     return {
-      _id: `demo-${sku}`,
-      sku,
-      productName,
-      category,
-      price,
-      stock,
-      description,
-      image,
-      lowStockThreshold,
+      ...product,
+      _id: `demo-${product.sku}`,
+      lowStockThreshold: product.lowStockThreshold ?? 5,
       expiryDate,
       isActive: true,
-      isAvailable: stock > 0 && (!expiryDate || expiryDate >= today),
+      isAvailable: product.stock > 0 && (!expiryDate || expiryDate >= today),
       createdAt: new Date(Date.now() - index * 60000).toISOString(),
     };
   },

@@ -98,7 +98,7 @@ function Products() {
 
         {demoMode && (
           <div className="alert alert-warning" role="status">
-            The product API is offline. Showing bundled sample products; start MongoDB and the backend to load live catalogue and stock data.
+            The live catalogue is unavailable. Showing bundled Indian grocery samples; connect MongoDB and start the backend for live catalogue and stock data.
           </div>
         )}
 

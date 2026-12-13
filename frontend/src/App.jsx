@@ -3,7 +3,6 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
 import Navbar from "./components/Navbar";
-import CatalogDemoPage from "./pages/CatalogDemoPage";
 import CartPage from "./pages/CartPage";
 import CheckoutPage from "./pages/CheckoutPage";
 import OrderConfirmationPage from "./pages/OrderConfirmationPage";
@@ -24,6 +23,14 @@ function ProductPageFallback() {
   );
 }
 
+function CataloguePage() {
+  return (
+    <Suspense fallback={<ProductPageFallback />}>
+      <Products />
+    </Suspense>
+  );
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -31,15 +38,8 @@ export default function App() {
         <CartProvider>
           <Navbar />
           <Routes>
-            <Route path="/" element={<CatalogDemoPage />} />
-            <Route
-              path="/products"
-              element={
-                <Suspense fallback={<ProductPageFallback />}>
-                  <Products />
-                </Suspense>
-              }
-            />
+            <Route path="/" element={<CataloguePage />} />
+            <Route path="/products" element={<CataloguePage />} />
             <Route
               path="/products/:id"
               element={

@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .database import get_database, init_db
-from .product_seed import seed_products
+from .product_seed import ensure_sample_products
 from .routers import addresses, cart, checkout, integration, orders, products
 from .seed import seed_database
 
@@ -19,8 +19,7 @@ async def lifespan(_app: FastAPI):
         db = get_database()
         if db.products.count_documents({}) == 0:
             seed_database(db)
-        if db.catalogue_products.count_documents({}) == 0:
-            seed_products()
+        ensure_sample_products()
     yield
 
 

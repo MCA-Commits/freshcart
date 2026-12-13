@@ -45,6 +45,7 @@ def _serialize_product(product: dict) -> dict:
 
     serialized["lowStockThreshold"] = serialized.get("lowStockThreshold", 5)
     serialized["isActive"] = serialized.get("isActive", True)
+    serialized["unit"] = serialized.get("unit", "1 unit")
     serialized["isAvailable"] = (
         serialized["isActive"] and serialized.get("stock", 0) > 0 and not expired
     )

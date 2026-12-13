@@ -2,11 +2,13 @@ from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
+import mongomock
 from bson import ObjectId
 from fastapi.testclient import TestClient
 
 from app.catalogue_db import get_products_collection
 from app.main import app
+from app import product_seed
 from app.services import inventory_stock
 
 
@@ -117,10 +119,12 @@ def test_create_update_and_delete_product(monkeypatch):
                 "description": "Baked today.",
                 "price": 80,
                 "stock": 5,
+                "unit": "400 g loaf",
                 "image": "",
             },
         )
         assert created.status_code == 201
+        assert created.json()["unit"] == "400 g loaf"
         product_id = created.json()["_id"]
 
         updated = client.put(
@@ -136,6 +140,30 @@ def test_create_update_and_delete_product(monkeypatch):
     finally:
         app.dependency_overrides.pop(get_products_collection, None)
         client.close()
+
+
+def test_sample_seed_migrates_demo_products_once_and_keeps_custom_products(monkeypatch):
+    database = mongomock.MongoClient().freshcart
+    collection = database.catalogue_products
+    collection.insert_many(
+        [
+            {"sku": "FRU-APL-001", "productName": "Honeycrisp Apples", "price": 349},
+            {"sku": "CUSTOM-001", "productName": "Custom Grocery", "price": 50},
+        ]
+    )
+    monkeypatch.setattr(product_seed, "get_products_collection", lambda: collection)
+
+    product_seed.ensure_sample_products()
+
+    migrated = collection.find_one({"sku": "FRU-APL-001"})
+    assert migrated["productName"] == "Kashmiri Apples"
+    assert migrated["price"] == 220
+    assert collection.find_one({"sku": "CUSTOM-001"})["productName"] == "Custom Grocery"
+    assert collection.count_documents({}) == 18
+
+    collection.update_one({"sku": "FRU-APL-001"}, {"$set": {"price": 250}})
+    product_seed.ensure_sample_products()
+    assert collection.find_one({"sku": "FRU-APL-001"})["price"] == 250
 
 
 def test_invalid_product_id_and_invalid_payload_return_client_errors(monkeypatch):

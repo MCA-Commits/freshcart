@@ -43,6 +43,7 @@ function ProductCard({ product }) {
         <h3 className="product-card-title">
           <Link to={`/products/${product._id}`}>{product.productName}</Link>
         </h3>
+        <div className="small text-muted">{product.unit || "1 unit"}</div>
         <div className="product-card-bottom">
           <span className="product-price">{formatPrice(product.price)}</span>
           <Link

@@ -78,12 +78,13 @@ class ProductCreateRequest(BaseModel):
     description: str = Field(max_length=2000)
     price: float = Field(ge=0, allow_inf_nan=False)
     stock: int = Field(ge=0)
+    unit: str = Field(default="1 unit", max_length=50)
     lowStockThreshold: int = Field(default=5, ge=0)
     expiryDate: Optional[datetime] = None
     isActive: bool = True
     image: str = Field(default="", max_length=2048)
 
-    @field_validator("productName", "description", "image", "sku")
+    @field_validator("productName", "description", "image", "sku", "unit")
     @classmethod
     def trim_text(cls, value):
         return value.strip() if value is not None else value
@@ -122,12 +123,13 @@ class ProductUpdateRequest(BaseModel):
     description: Optional[str] = Field(default=None, max_length=2000)
     price: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
     stock: Optional[int] = Field(default=None, ge=0)
+    unit: Optional[str] = Field(default=None, max_length=50)
     lowStockThreshold: Optional[int] = Field(default=None, ge=0)
     expiryDate: Optional[datetime] = None
     isActive: Optional[bool] = None
     image: Optional[str] = Field(default=None, max_length=2048)
 
-    @field_validator("productName", "description", "image", "sku")
+    @field_validator("productName", "description", "image", "sku", "unit")
     @classmethod
     def trim_optional_text(cls, value):
         return value.strip() if value is not None else value

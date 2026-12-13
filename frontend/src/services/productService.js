@@ -16,6 +16,10 @@ function getErrorMessage(error) {
   return error instanceof Error ? error.message : "An unexpected error occurred.";
 }
 
+function canUseDemoData(error) {
+  return axios.isAxiosError(error) && (!error.response || error.response.status >= 500);
+}
+
 const productService = {
   async getProducts(params = {}, signal) {
     try {
@@ -24,7 +28,7 @@ const productService = {
       return { products: data, demoMode };
     } catch (error) {
       if (axios.isCancel(error)) throw error;
-      if (axios.isAxiosError(error) && !error.response) {
+      if (canUseDemoData(error)) {
         demoMode = true;
         return { products: getDemoProducts(params), demoMode };
       }
@@ -44,7 +48,7 @@ const productService = {
       return { product: data, demoMode };
     } catch (error) {
       if (axios.isCancel(error)) throw error;
-      if (axios.isAxiosError(error) && !error.response) {
+      if (canUseDemoData(error)) {
         const product = getDemoProduct(id);
         if (product) {
           demoMode = true;

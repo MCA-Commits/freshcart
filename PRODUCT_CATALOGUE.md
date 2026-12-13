@@ -1,6 +1,6 @@
 # FreshCart Product Catalogue & Search
 
-The catalogue is a React module backed by the existing Python FastAPI application. Product records are stored in the shared MongoDB database in a dedicated `catalogue_products` collection, separate from the home-page `products` collection. Catalogue pages and APIs use separate routes so the existing home, cart, checkout, and order screens are preserved.
+The product catalogue is the public landing page at `/` and is also available at `/products`; browsing, searching, filtering, and viewing product details do not require login. Product records are stored in the shared MongoDB database in a dedicated `catalogue_products` collection, separate from the cart/order integration's `products` collection. Cart and account actions continue to use their existing authentication.
 
 ## Requirements
 
@@ -21,7 +21,7 @@ Copy-Item .env.example .env
 uvicorn app.main:app --reload --port 8000
 ```
 
-Set `MONGO_URI` in `backend/.env` for your MongoDB instance. The application initializes the catalogue indexes and seeds 17 Indian-priced sample grocery products when `catalogue_products` is empty. To rerun the standalone seed command, which upserts by SKU without deleting other products:
+Set `MONGO_URI` in `backend/.env` for your MongoDB instance. The application initializes the catalogue indexes and seeds 17 Indian grocery products with INR prices and pack sizes. On first startup after this catalogue update, the sample SKUs are refreshed to Indian-market data; any other products in the collection are retained. To rerun the standalone seed command, which upserts by SKU without deleting other products:
 
 ```powershell
 cd backend
@@ -44,7 +44,7 @@ The catalogue pages are available at:
 - `http://localhost:5173/products`
 - `http://localhost:5173/products/<product-id>`
 
-If the API cannot be reached, the frontend shows its 17 bundled sample products and an explicit offline-mode warning. This is demo data, not live MongoDB or inventory data.
+Prices are displayed with Indian locale grouping and the rupee symbol (₹). If the API cannot be reached, the frontend shows its 17 bundled Indian grocery sample products and an explicit offline-mode warning. This is demo data, not live MongoDB or inventory data.
 
 ## API
 
