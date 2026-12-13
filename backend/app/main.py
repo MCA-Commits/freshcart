@@ -6,10 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-<<<<<<< HEAD
-from .config.database import get_database, init_db
-=======
-from .database import (
+from .config.database import (
     get_database,
     init_db,
     load_mock_snapshot,
@@ -17,7 +14,6 @@ from .database import (
     save_mock_snapshot,
     uses_mongomock_fallback,
 )
->>>>>>> e8e8e7f30816c877fa050f337f425db4deb1435e
 from .product_seed import ensure_sample_products
 from .routes import (
     address_routes,
@@ -54,15 +50,26 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
+def _allowed_origins() -> list[str]:
+    origins = [
         origin.strip()
         for origin in os.getenv(
             "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
         ).split(",")
         if origin.strip()
-    ],
+    ]
+    for env_key in ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+        host = os.getenv(env_key, "").strip()
+        if host:
+            url = host if host.startswith("http") else f"https://{host}"
+            if url not in origins:
+                origins.append(url)
+    return origins
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_allowed_origins(),
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],

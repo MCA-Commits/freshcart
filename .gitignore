@@ -3,10 +3,11 @@ node_modules/
 .venv/
 venv/
 
-# Build outputs
+# Build outputs & caches
 dist/
 build/
 coverage/
+.vite/
 
 # Python caches & test artifacts
 __pycache__/

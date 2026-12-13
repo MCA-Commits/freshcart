@@ -2,11 +2,7 @@ from datetime import datetime, time, timedelta, timezone
 
 from .models.product_model import get_products_collection
 
-<<<<<<< HEAD
 SEED_VERSION = 4
-=======
-SEED_VERSION = 3
->>>>>>> e8e8e7f30816c877fa050f337f425db4deb1435e
 
 
 def _expiry_in_days(days: int) -> datetime:

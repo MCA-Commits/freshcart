@@ -24,6 +24,8 @@ def mongomock_snapshot_path() -> Path:
     configured_path = os.getenv("MONGOMOCK_DATA_PATH", "").strip()
     if configured_path:
         return Path(configured_path)
+    if os.getenv("VERCEL"):
+        return Path("/tmp/freshcart.json")
     return Path(__file__).resolve().parents[1] / "data" / "freshcart.json"
 
 

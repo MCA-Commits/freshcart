@@ -160,11 +160,7 @@ def test_sample_seed_migrates_demo_products_once_and_keeps_custom_products(monke
     assert migrated["price"] == 220
     assert collection.find_one({"sku": "FC-BAK-RAGI-003"})["productName"] == "Ragi Cookies"
     assert collection.find_one({"sku": "CUSTOM-001"})["productName"] == "Custom Grocery"
-<<<<<<< HEAD
-    assert collection.count_documents({}) == 37
-=======
-    assert collection.count_documents({}) == 19
->>>>>>> e8e8e7f30816c877fa050f337f425db4deb1435e
+    assert collection.count_documents({}) == len(product_seed.sample_products()) + 1
 
     collection.update_one({"sku": "FRU-APL-001"}, {"$set": {"price": 250}})
     product_seed.ensure_sample_products()

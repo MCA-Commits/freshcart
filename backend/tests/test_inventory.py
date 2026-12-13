@@ -7,19 +7,15 @@ from fastapi.testclient import TestClient
 
 os.environ["JWT_SECRET"] = "test_jwt_secret_at_least_32_bytes_long!"
 
-<<<<<<< HEAD
 from app.middleware.auth import create_access_token, hash_password  # noqa: E402
-from app.config.database import get_db  # noqa: E402
-=======
-from app import database as database_module  # noqa: E402
-from app.database import (
+from app.config import database as database_module  # noqa: E402
+from app.config.database import (  # noqa: E402
     get_db,
     get_database,
     init_db,
     load_mock_snapshot,
     mongomock_snapshot_path,
-)  # noqa: E402
->>>>>>> e8e8e7f30816c877fa050f337f425db4deb1435e
+)
 from app.main import app  # noqa: E402
 from app.seed import seed_database  # noqa: E402
 from app.services.inventory_service import sync_catalogue_to_inventory  # noqa: E402
@@ -110,6 +106,7 @@ def test_inventory_product_category_and_stock_workflow(inv_client):
 
     updated = client.patch(
         f"/api/inventory/products/{product['id']}",
+        headers=admin_headers,
         json={"image_url": "data:image/png;base64,AA=="},
     )
     assert updated.status_code == 200
@@ -163,10 +160,11 @@ def test_inventory_product_category_and_stock_workflow(inv_client):
 
 
 def test_inventory_rejects_unsupported_product_image_scheme(inv_client):
-    client, _ = inv_client
+    client, _db, admin_headers, _customer_headers = inv_client
 
     response = client.post(
         "/api/inventory/products",
+        headers=admin_headers,
         json={
             "sku": "BAD-IMAGE",
             "name": "Invalid image",
@@ -180,7 +178,7 @@ def test_inventory_rejects_unsupported_product_image_scheme(inv_client):
 
 
 def test_seed_database_includes_extended_inventory_categories(inv_client):
-    _, db = inv_client
+    _client, db, _admin_headers, _customer_headers = inv_client
 
     seed_database(db)
 
@@ -269,10 +267,20 @@ def test_mongomock_fallback_persists_inventory_mutations(
         mock_client = database_module.get_mongo_client()
         load_mock_snapshot(get_database(), snapshot_path)
         init_db()
+        snapshot_db = get_database()
+        snap_admin_id = snapshot_db.users.insert_one({
+            "name": "Snap Admin",
+            "email": "snapadmin@freshcart.local",
+            "password_hash": hash_password("Admin@1234"),
+            "role": "admin",
+            "tokenVersion": 0,
+        }).inserted_id
+        snap_headers = {"Authorization": f"Bearer {create_access_token(snap_admin_id, 'admin', 0)}"}
 
         with TestClient(app) as client:
             response = client.post(
                 "/api/inventory/products",
+                headers=snap_headers,
                 json={
                     "sku": "PERSIST-001",
                     "name": "Persistent sample",
