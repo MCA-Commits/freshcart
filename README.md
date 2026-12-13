@@ -8,7 +8,7 @@ The application allows customers to browse grocery products, search for items, a
 
 An administrator manages the entire product catalogue, inventory, pricing, stock availability, and customer orders.
 
-The project is developed using **React.js, Node.js, Express.js, and MongoDB**, following a modular development approach with five team members.
+The project uses **React.js, Node.js, Express.js, MongoDB**, and a dedicated **Python FastAPI + MongoDB** inventory service, following a modular development approach with six team members.
 
 ---
 
@@ -21,7 +21,7 @@ The project is developed using **React.js, Node.js, Express.js, and MongoDB**, f
 - To enable customers to manage their shopping carts and place orders.
 - To provide order tracking and delivery status updates.
 - To allow only authorized administrators to manage products and inventory.
-- To maintain customer, product, and order information using MongoDB.
+- To maintain customer, order, and inventory information using MongoDB.
 
 ---
 
@@ -32,10 +32,14 @@ The project is developed using **React.js, Node.js, Express.js, and MongoDB**, f
 | Frontend | React.js |
 | Markup | HTML5 |
 | Styling | CSS3, Bootstrap |
-| Backend | Node.js |
-| Backend Framework | Express.js |
-| Database | MongoDB |
-| Database ODM | Mongoose |
+| Main Backend | Node.js |
+| Main Backend Framework | Express.js |
+| Inventory Backend | Python |
+| Inventory API Framework | FastAPI |
+| Main Application Database | MongoDB |
+| Main Application ODM | Mongoose |
+| Inventory Database | MongoDB |
+| Inventory Driver | PyMongo |
 | API Architecture | REST API |
 | Authentication | JSON Web Token (JWT) |
 | Password Security | bcrypt |
@@ -47,7 +51,7 @@ The project is developed using **React.js, Node.js, Express.js, and MongoDB**, f
 
 ## 👥 Team Members and Module Allocation
 
-The project is divided into five independent modules.
+The project is divided into six independent modules.
 
 ### Module 1: User Authentication & Profile Management
 
@@ -117,28 +121,37 @@ The project is divided into five independent modules.
 - Order Details
 - Order Tracking
 
-### Module 5: Admin Dashboard & Inventory Management
+### Module 5: Admin Dashboard & Order Management
 
 **Responsibilities:**
 - Secure administrator login.
-- Add new grocery products.
-- Edit existing products.
-- Delete products.
-- Manage product categories.
-- Update product prices.
-- Manage stock availability.
 - View and manage customer orders.
-- Generate low-stock alerts.
 - Display sales reports and dashboard statistics.
 
 **Pages:**
 - Admin Login
 - Admin Dashboard
-- Product Management
-- Inventory Management
 - Order Management
 
-**Important:** Only authenticated administrators are allowed to add, edit, or delete products. These permissions are enforced through backend authorization.
+### Module 6: Inventory & Product Administration (Anuciya)
+
+**Responsibilities:**
+- Add, edit, and delete grocery products.
+- Manage product categories.
+- Update stock quantities and availability.
+- Generate low-stock alerts.
+- Track product expiry dates.
+- Maintain stock movement history.
+
+**Pages:**
+- Product Management
+- Category Management
+- Stock & Availability
+- Low-Stock Alerts
+- Expiry Tracking
+- Stock History
+
+**Implementation:** React admin UI + Python FastAPI inventory API. The current local prototype has no API authentication; add FreshCart administrator authorization before exposing it beyond local development. See [`inventory-management/README.md`](./inventory-management/README.md) for setup and details.
 
 ---
 
@@ -147,14 +160,16 @@ The project is divided into five independent modules.
 The application follows a three-tier architecture:
 
 1. **Presentation Layer:** React.js provides the user interface.
-2. **Application Layer:** Node.js and Express.js handle business logic and REST API requests.
-3. **Database Layer:** MongoDB stores users, products, categories, carts, and orders.
+2. **Application Layer:** Node.js and Express.js handle the main application APIs; the inventory module exposes its own Python FastAPI REST API.
+3. **Database Layer:** MongoDB stores the main application data; the inventory service uses its own MongoDB database for products, categories, and embedded stock movements.
 
 ### Application Workflow
 
 Customer → React Frontend → Express REST API → MongoDB Database
 
-Admin → Admin Dashboard → Protected REST API → MongoDB Database
+Admin inventory workflow: React Admin UI → FastAPI inventory API → MongoDB
+
+The inventory API is a separate service boundary within FreshCart. Product and stock changes are persisted by the inventory service and exposed through REST endpoints for the customer catalogue and order modules to consume.
 
 ---
 
@@ -168,6 +183,7 @@ Admin → Admin Dashboard → Protected REST API → MongoDB Database
 | Checkout | Manages checkout and payment selection |
 | Orders | Manages order placement and tracking |
 | Admin | Manages products, inventory, and orders |
+| Inventory Management | Manages products, categories, stock, expiry, and stock history through FastAPI |
 
 ---
 
@@ -179,7 +195,9 @@ Make sure the following software is installed:
 
 - Node.js
 - npm
+- Python 3.10+
 - MongoDB or MongoDB Atlas account
+- MongoDB Community Server or a MongoDB Atlas cluster
 - Git
 - Visual Studio Code
 
@@ -242,6 +260,10 @@ npm run dev
 
 The frontend and backend will run on their configured local development ports.
 
+### Inventory Admin Module
+
+The inventory admin has its own React + FastAPI setup and MongoDB database. Follow the [inventory module setup guide](./inventory-management/README.md) to start it.
+
 ---
 
 ## 🔐 Security Features
@@ -252,7 +274,7 @@ The frontend and backend will run on their configured local development ports.
 - Protected admin routes.
 - Backend validation of user inputs.
 - Secure management of environment variables.
-- Authorization checks for product management operations.
+- The standalone inventory prototype currently has no authentication; do not expose it beyond local development.
 
 ---
 
@@ -269,17 +291,17 @@ The application provides demonstration payment options:
 
 ## 🗄️ Database Collections
 
-The application is expected to maintain the following MongoDB collections:
+The main application is expected to maintain the following MongoDB collections:
 
 | Collection | Purpose |
 |---|---|
 | Users | Customer and administrator details |
-| Products | Grocery product information |
-| Categories | Product categories |
 | Carts | Customer shopping carts |
 | Orders | Customer order information |
 | Coupons | Discount and coupon information |
 | Addresses | Customer delivery addresses |
+
+The inventory service uses its own MongoDB database with `products` and `categories` collections. Product documents include their stock movement history so quantity changes and history updates remain atomic on a standalone MongoDB server.
 
 ---
 
@@ -360,7 +382,7 @@ git push origin feature/module-name
 
 ## 👨‍💻 Team
 
-Developed collaboratively by a five-member team as part of an academic full-stack web development project.
+Developed collaboratively by a six-member team as part of an academic full-stack web development project.
 
 ---
 
