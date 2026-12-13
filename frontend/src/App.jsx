@@ -1,41 +1,59 @@
-import { Link, Navigate, Route, Routes } from "react-router-dom";
-import Products from "./pages/Products";
-import ProductDetails from "./pages/ProductDetails";
+import React, { Suspense, lazy } from "react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
+import { CartProvider } from "./context/CartContext";
+import Navbar from "./components/Navbar";
+import CatalogDemoPage from "./pages/CatalogDemoPage";
+import CartPage from "./pages/CartPage";
+import CheckoutPage from "./pages/CheckoutPage";
+import OrderConfirmationPage from "./pages/OrderConfirmationPage";
+import LoginPage from "./pages/LoginPage";
+
+const Products = lazy(() => import("./pages/Products"));
+const ProductDetails = lazy(() => import("./pages/ProductDetails"));
+
+function ProductPageFallback() {
+  return (
+    <div className="container py-5 text-center" role="status">
+      <div className="spinner-border text-success" aria-hidden="true" />
+      <span className="visually-hidden">Loading product catalogue...</span>
+    </div>
+  );
+}
 
 function App() {
   return (
-    <div className="app-shell">
-      <header className="site-header">
-        <nav className="navbar navbar-expand bg-white">
-          <div className="container">
-            <Link className="navbar-brand fw-bold text-success fs-3" to="/">
-              <span aria-hidden="true">🥬</span> FreshCart
-            </Link>
-            <span className="header-note d-none d-sm-inline">
-              Fresh picks, delivered with care
-            </span>
-            <Link className="btn btn-success rounded-pill px-3" to="/">
-              Shop groceries
-            </Link>
-          </div>
-        </nav>
-      </header>
-
-      <main>
-        <Routes>
-          <Route path="/" element={<Products />} />
-          <Route path="/products/:id" element={<ProductDetails />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </main>
-
-      <footer className="site-footer">
-        <div className="container d-flex flex-column flex-sm-row justify-content-between gap-2">
-          <span>© {new Date().getFullYear()} FreshCart</span>
-          <span>Good food, thoughtfully delivered.</span>
-        </div>
-      </footer>
-    </div>
+    <BrowserRouter>
+      <AuthProvider>
+        <CartProvider>
+          <Navbar />
+          <Routes>
+            <Route path="/" element={<CatalogDemoPage />} />
+            <Route
+              path="/products"
+              element={
+                <Suspense fallback={<ProductPageFallback />}>
+                  <Products />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/products/:id"
+              element={
+                <Suspense fallback={<ProductPageFallback />}>
+                  <ProductDetails />
+                </Suspense>
+              }
+            />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/cart" element={<CartPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/order-confirmation/:orderId" element={<OrderConfirmationPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </CartProvider>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
 

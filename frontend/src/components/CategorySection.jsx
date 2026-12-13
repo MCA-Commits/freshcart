@@ -5,6 +5,7 @@ const categories = [
   { name: "Bakery", icon: "🥐", tone: "category-bakery" },
   { name: "Beverages", icon: "🍊", tone: "category-beverages" },
   { name: "Snacks", icon: "🥜", tone: "category-snacks" },
+  { name: "Pantry", icon: "🍚", tone: "category-pantry" },
 ];
 
 function CategorySection({ selectedCategory, onSelect }) {

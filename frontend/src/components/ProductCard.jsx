@@ -1,9 +1,21 @@
 import { Link } from "react-router-dom";
+import formatPrice from "../utils/currency";
 
 const placeholderImage = "https://placehold.co/800x600/f0f5ef/55715d?text=FreshCart";
 
 function ProductCard({ product }) {
-  const inStock = product.stock > 0;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const expired = product.expiryDate && new Date(product.expiryDate) < today;
+  const inStock = product.isAvailable ?? (product.stock > 0 && !expired);
+  const lowStockThreshold = product.lowStockThreshold ?? 5;
+  const stockLabel = inStock
+    ? product.stock <= lowStockThreshold
+      ? `${product.stock} left · low stock`
+      : `${product.stock} in stock`
+    : expired
+      ? "Expired"
+      : "Out of stock";
 
   return (
     <article className="product-card h-100">
@@ -23,7 +35,7 @@ function ProductCard({ product }) {
           }}
         />
         <span className={`stock-pill ${inStock ? "stock-in" : "stock-out"}`}>
-          {inStock ? "In stock" : "Sold out"}
+          {stockLabel}
         </span>
       </Link>
       <div className="product-card-body">
@@ -32,7 +44,7 @@ function ProductCard({ product }) {
           <Link to={`/products/${product._id}`}>{product.productName}</Link>
         </h3>
         <div className="product-card-bottom">
-          <span className="product-price">${Number(product.price).toFixed(2)}</span>
+          <span className="product-price">{formatPrice(product.price)}</span>
           <Link
             className="quick-view"
             to={`/products/${product._id}`}

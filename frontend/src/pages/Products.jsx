@@ -5,6 +5,7 @@ import FilterPanel from "../components/FilterPanel";
 import ProductCard from "../components/ProductCard";
 import SearchBar from "../components/SearchBar";
 import productService from "../services/productService";
+import "../styles.css";
 
 function Products() {
   const [searchParams] = useSearchParams();
@@ -19,7 +20,13 @@ function Products() {
   const [sort, setSort] = useState("latest");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [demoMode, setDemoMode] = useState(false);
   const [reload, setReload] = useState(0);
+  const availableProducts = products.filter((product) => product.isAvailable).length;
+  const availableUnits = products.reduce(
+    (total, product) => total + (product.isAvailable ? product.stock : 0),
+    0,
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -35,8 +42,9 @@ function Products() {
       if (filters.availability) params.availability = filters.availability;
 
       try {
-        const data = await productService.getProducts(params, controller.signal);
-        setProducts(data);
+        const result = await productService.getProducts(params, controller.signal);
+        setProducts(result.products);
+        setDemoMode(result.demoMode);
       } catch (requestError) {
         if (!controller.signal.aborted) setError(requestError.message);
       } finally {
@@ -51,7 +59,7 @@ function Products() {
   }, [filters, reload, search, sort]);
 
   return (
-    <>
+    <div className="catalogue-module">
       <section className="catalogue-hero">
         <div className="container hero-content">
           <div className="hero-copy">
@@ -88,6 +96,12 @@ function Products() {
           </div>
         </div>
 
+        {demoMode && (
+          <div className="alert alert-warning" role="status">
+            The product API is offline. Showing bundled sample products; start MongoDB and the backend to load live catalogue and stock data.
+          </div>
+        )}
+
         <div className="row g-4 align-items-start">
           <div className="col-12 col-lg-3">
             <FilterPanel filters={filters} onChange={setFilters} />
@@ -95,7 +109,9 @@ function Products() {
           <div className="col-12 col-lg-9">
             <div className="results-toolbar">
               <p className="results-count mb-0" aria-live="polite">
-                {loading ? "Finding fresh picks..." : `${products.length} ${products.length === 1 ? "product" : "products"}`}
+                {loading
+                  ? "Finding fresh picks..."
+                  : `${products.length} ${products.length === 1 ? "product" : "products"} · ${availableProducts} available · ${availableUnits} units in stock`}
               </p>
               <div className="sort-control">
                 <label htmlFor="sort-products">Sort by</label>
@@ -155,7 +171,7 @@ function Products() {
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }
 

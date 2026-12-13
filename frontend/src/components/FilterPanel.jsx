@@ -1,4 +1,4 @@
-const categories = ["Fruits", "Vegetables", "Dairy", "Bakery", "Beverages", "Snacks"];
+const categories = ["Fruits", "Vegetables", "Dairy", "Bakery", "Beverages", "Snacks", "Pantry"];
 
 function FilterPanel({ filters, onChange }) {
   function update(key, value) {
@@ -41,7 +41,7 @@ function FilterPanel({ filters, onChange }) {
             type="number"
             min="0"
             step="0.01"
-            placeholder="Min $"
+            placeholder="Min ₹"
             value={filters.minPrice}
             onChange={(event) => update("minPrice", event.target.value)}
           />
@@ -53,7 +53,7 @@ function FilterPanel({ filters, onChange }) {
             type="number"
             min="0"
             step="0.01"
-            placeholder="Max $"
+            placeholder="Max ₹"
             value={filters.maxPrice}
             onChange={(event) => update("maxPrice", event.target.value)}
           />

@@ -1,0 +1,159 @@
+from datetime import datetime
+from typing import Optional
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class AddCartItemRequest(BaseModel):
+    productId: int
+    quantity: int = Field(default=1)
+
+
+class UpdateCartQuantityRequest(BaseModel):
+    quantity: int
+
+
+class ApplyCouponRequest(BaseModel):
+    code: str
+
+
+class AddressCreateRequest(BaseModel):
+    label: str = "Home"
+    fullName: str
+    phone: str
+    street: str
+    landmark: str = ""
+    city: str
+    state: str
+    postalCode: str
+    isDefault: bool = False
+
+
+class AddressUpdateRequest(BaseModel):
+    label: Optional[str] = None
+    fullName: Optional[str] = None
+    phone: Optional[str] = None
+    street: Optional[str] = None
+    landmark: Optional[str] = None
+    city: Optional[str] = None
+    state: Optional[str] = None
+    postalCode: Optional[str] = None
+    isDefault: Optional[bool] = None
+
+
+class PlaceOrderRequest(BaseModel):
+    addressId: Optional[int] = None
+    paymentMethod: str
+    upiId: Optional[str] = None
+    idempotencyKey: Optional[str] = None
+
+
+class RegisterRequest(BaseModel):
+    name: str
+    email: str
+    password: str
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+PRODUCT_CATEGORIES = {
+    "Fruits",
+    "Vegetables",
+    "Dairy",
+    "Bakery",
+    "Beverages",
+    "Snacks",
+    "Pantry",
+}
+
+
+class ProductCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    sku: Optional[str] = Field(default=None, max_length=64)
+    productName: str = Field(min_length=1, max_length=120)
+    category: str
+    description: str = Field(max_length=2000)
+    price: float = Field(ge=0, allow_inf_nan=False)
+    stock: int = Field(ge=0)
+    lowStockThreshold: int = Field(default=5, ge=0)
+    expiryDate: Optional[datetime] = None
+    isActive: bool = True
+    image: str = Field(default="", max_length=2048)
+
+    @field_validator("productName", "description", "image", "sku")
+    @classmethod
+    def trim_text(cls, value):
+        return value.strip() if value is not None else value
+
+    @field_validator("sku")
+    @classmethod
+    def normalize_sku(cls, value):
+        if value is None:
+            return None
+        normalized = value.strip().upper()
+        return normalized or None
+
+    @field_validator("productName")
+    @classmethod
+    def require_product_name(cls, value):
+        if not value.strip():
+            raise ValueError("Product name is required.")
+        return value
+
+    @field_validator("category")
+    @classmethod
+    def validate_category(cls, value):
+        normalized = value.strip().casefold()
+        for category in PRODUCT_CATEGORIES:
+            if normalized == category.casefold():
+                return category
+        raise ValueError("Category must be a supported grocery category.")
+
+
+class ProductUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    sku: Optional[str] = Field(default=None, max_length=64)
+    productName: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    category: Optional[str] = None
+    description: Optional[str] = Field(default=None, max_length=2000)
+    price: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
+    stock: Optional[int] = Field(default=None, ge=0)
+    lowStockThreshold: Optional[int] = Field(default=None, ge=0)
+    expiryDate: Optional[datetime] = None
+    isActive: Optional[bool] = None
+    image: Optional[str] = Field(default=None, max_length=2048)
+
+    @field_validator("productName", "description", "image", "sku")
+    @classmethod
+    def trim_optional_text(cls, value):
+        return value.strip() if value is not None else value
+
+    @field_validator("sku")
+    @classmethod
+    def normalize_optional_sku(cls, value):
+        if value is None:
+            return None
+        normalized = value.strip().upper()
+        return normalized or None
+
+    @field_validator("productName")
+    @classmethod
+    def require_optional_product_name(cls, value):
+        if value is not None and not value.strip():
+            raise ValueError("Product name is required.")
+        return value
+
+    @field_validator("category")
+    @classmethod
+    def validate_optional_category(cls, value):
+        if value is None:
+            return value
+        normalized = value.strip().casefold()
+        for category in PRODUCT_CATEGORIES:
+            if normalized == category.casefold():
+                return category
+        raise ValueError("Category must be a supported grocery category.")
