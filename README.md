@@ -98,7 +98,7 @@ and orders.
 
 The project uses a six-member modular development approach. Each member
 develops an assigned module on an individual Git feature branch.
-🎯 Project Objectives
+Project Objectives
 - Provide a convenient online grocery shopping experience.
 - Support customer registration, login, and profile management.
 - Display grocery products with prices, images, and categories.
@@ -108,7 +108,7 @@ develops an assigned module on an individual Git feature branch.
 - Provide administrative tools for customer, product, and inventory
   management.
 - Support modular development and integration.
-🛠️ Technology Stack
+Technology Stack
   Layer                Technology
   Frontend             React.js
 Backend              Python FastAPI
@@ -121,7 +121,7 @@ The team allocation guidelines do not identify the specific SQL
 database engine. Confirm the database product and version with the
 team.
 
-👥 Team Members and Module Allocation
+Team Members and Module Allocation
 Module 1 -- User Authentication & Profile
 Member 1: Kaviya Manjari
 - User registration and login
@@ -179,7 +179,7 @@ Member 6: Anuciya
 - Stock history
 - Admin-side category management
 Branch: feature/inventory-management
-🧩 Application Modules
+Application Modules
   Module                              Main responsibility
   User Authentication & Profile       Registration, login, profile,
 password, and address management
@@ -199,7 +199,7 @@ Management                          management, and sales reports
 Inventory & Product Administration  Product administration, stock
 management, expiry tracking, and
 categories
-🏗️ Project Architecture
+Project Architecture
 The application is organized into three logical layers:
 1. Presentation layer: React.js provides the customer-facing and
    administrative interfaces.
@@ -218,7 +218,7 @@ Customer / Administrator
         SQL Database
 Modules should reuse existing components and APIs rather than
 implementing duplicate functionality.
-🌿 GitHub Collaboration Workflow
+GitHub Collaboration Workflow
 Each team member works only on their assigned feature branch in the
 existing FreshCart repository.
 Branch naming convention
@@ -244,7 +244,7 @@ Commit and push changes
 git add .
 git commit -m "Describe the implemented functionality"
 git push
-🎨 UI Design and Page Format
+UI Design and Page Format
 The common page design, UI format, layout, colours, and navigation will
 be finalized and shared with all team members.
 
@@ -255,7 +255,7 @@ Until the common UI format is finalized:
 - Keep module code organized and ready for integration.
 - Reuse existing components wherever possible.
 - Follow the finalized common design once it is shared.
-⚙️ Development Guidelines
+Development Guidelines
 - One member is responsible for one assigned module and one working
   branch.
 - Work only on your assigned feature branch.
@@ -273,7 +273,7 @@ Until the common UI format is finalized:
 - Maintain consistent naming conventions.
 - Test your module before pushing changes.
 - Commit work regularly with meaningful commit messages.
-🔄 Integration and Merging
+Integration and Merging
 When a module is ready for integration:
 1. Push completed changes to the assigned feature branch.
 2. Create a Pull Request (PR) from the feature branch to main.
@@ -283,7 +283,7 @@ When a module is ready for integration:
 6. Merge only after review and approval.
 7. Pull the latest main branch before beginning the next development
    cycle.
-🔐 Security and Data Handling
+Security and Data Handling
 - Use the project's established authentication and authorization
   mechanisms.
 - Validate user input on the backend.
@@ -291,7 +291,7 @@ When a module is ready for integration:
   source control.
 - Keep environment-specific configuration out of committed files.
 - Apply appropriate authorization checks to protected functionality.
-🚀 Future Enhancements
+Future Enhancements
 Potential future enhancements include:
 - Online payment gateway integration
 - Real-time delivery tracking
@@ -311,10 +311,10 @@ Frontend               React.js
 Backend                Python FastAPI
 Database               SQL
 Version Control        Git and GitHub
-👥 Team Collaboration
+Team Collaboration
 FreshCart is developed collaboratively by a six-member team. Each member
 develops and maintains an assigned module on an individual GitHub
 branch. Modules are integrated after review and approval to deliver one
 complete online grocery delivery application.
-📄 License
+License
 This project is developed for academic and educational purposes.
