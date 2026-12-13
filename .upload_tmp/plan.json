@@ -1,0 +1,618 @@
+{
+  "workers": [
+    [
+      [
+        {
+          "file": ".vercelignore",
+          "sha": "41d932ecea5e191f2c00881cda96add752da99d6",
+          "size": 204
+        },
+        {
+          "file": "backend/.env.example",
+          "sha": "39aa2fc5c42418732d9eb396511c0cf946859e8c",
+          "size": 362
+        },
+        {
+          "file": "backend/app/__init__.py",
+          "sha": "ea9b487c29e7ae62250b4439cfe88a806d359048",
+          "size": 58
+        }
+      ],
+      [
+        {
+          "file": "backend/app/routes/checkout_routes.py",
+          "sha": "13882405b3e81d347859c7fa945529d3d7cd20df",
+          "size": 1005
+        },
+        {
+          "file": "backend/app/routes/inventory_routes.py",
+          "sha": "20f3faa369dd8d574a3abc3ff4c5e02473200766",
+          "size": 4240
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/components/CancelOrderModal.jsx",
+          "sha": "c3f59187437e842da9bbd925831e1d9c0e042217",
+          "size": 1655
+        },
+        {
+          "file": "frontend/src/components/CategorySection.jsx",
+          "sha": "27437dde7610dfd848833ebc66ae6c758692a4ad",
+          "size": 1740
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/pages/MyOrders.jsx",
+          "sha": "ef5087d8c6f65cfd4794dad52d7dad543e89b3eb",
+          "size": 3640
+        }
+      ],
+      [
+        {
+          "file": "backend/app/controllers/order_controller.py",
+          "sha": "ea5fe4d514fa6e2451139959e1af332849f0b4a9",
+          "size": 6582
+        }
+      ],
+      [
+        {
+          "file": "backend/app/services/order_service.py",
+          "sha": "c293eb5d96d78ea13733a1b81d818b09206da025",
+          "size": 13768
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/pages/CartPage.jsx",
+          "sha": "6c4a7c8896fdaac14d6357c1c2d0401ac3b7a095",
+          "size": 8479
+        }
+      ]
+    ],
+    [
+      [
+        {
+          "file": "backend/app/config/__init__.py",
+          "sha": "ba8ab5a0280b953aa97435ff8946cbcbb2755a27",
+          "size": 2
+        },
+        {
+          "file": "backend/app/config/settings.py",
+          "sha": "c07f4e81288136b1770b70ad7a27bd45ac308fd5",
+          "size": 730
+        },
+        {
+          "file": "backend/app/controllers/__init__.py",
+          "sha": "ba8ab5a0280b953aa97435ff8946cbcbb2755a27",
+          "size": 2
+        }
+      ],
+      [
+        {
+          "file": "backend/app/routes/order_routes.py",
+          "sha": "9bf7e9add83043692af4cf0819c91b2df49a55a9",
+          "size": 2095
+        },
+        {
+          "file": "backend/app/routes/product_routes.py",
+          "sha": "e4ba4d6d9cf2cb223b8140a44f14c1048e9acb0d",
+          "size": 2298
+        },
+        {
+          "file": "backend/app/services/__init__.py",
+          "sha": "b0b6cc916c23c277692f0be1b89ad8c307f6c546",
+          "size": 67
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/components/CouponBox.jsx",
+          "sha": "ad8aa2ceb445fc86cd500ac2145fb7650a4acf36",
+          "size": 3416
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/pages/OrderConfirmationPage.jsx",
+          "sha": "89a3fe248673c75b39cc23c39068575525f8fdb6",
+          "size": 4968
+        }
+      ],
+      [
+        {
+          "file": "backend/app/controllers/product_controller.py",
+          "sha": "a8caafb626b39cf4d3bdef9398a01c9da9862be1",
+          "size": 8754
+        }
+      ],
+      [
+        {
+          "file": "backend/app/services/pricing_service.py",
+          "sha": "42ae0e2303d1db39f976810af1551d289dbecbf4",
+          "size": 7053
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/pages/CheckoutPage.jsx",
+          "sha": "15c432d200d330f00253c274696c78d035d16092",
+          "size": 8746
+        }
+      ]
+    ],
+    [
+      [
+        {
+          "file": "backend/app/controllers/address_controller.py",
+          "sha": "07b492fee4d768f272f257ee10326b41bde37a78",
+          "size": 5120
+        }
+      ],
+      [
+        {
+          "file": "backend/app/services/inventory_stock.py",
+          "sha": "e72803ffa429190e096eb9ef2401d01be7584e40",
+          "size": 3098
+        },
+        {
+          "file": "backend/requirements.txt",
+          "sha": "a5c90455ce7ffeb0f213ce3908888076e2a0b648",
+          "size": 217
+        },
+        {
+          "file": "frontend/.env.example",
+          "sha": "3740309779d717d2296b85c808f6ab91a342a01e",
+          "size": 40
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/components/FilterPanel.jsx",
+          "sha": "96c2c8486662d12defbfe65752b71142cc0042d8",
+          "size": 2807
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/pages/OrderDetails.jsx",
+          "sha": "e8485679ca615f6249c64155d76423869b05af83",
+          "size": 3388
+        },
+        {
+          "file": "frontend/src/pages/OrderTracking.jsx",
+          "sha": "abbaa84a93627c816ff0436e4eb53aec85e0199e",
+          "size": 2078
+        }
+      ],
+      [
+        {
+          "file": "backend/app/middleware/auth.py",
+          "sha": "9f8886caf1c7ad15cf745c03fc120fe95a375816",
+          "size": 6539
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/admin/admin.css",
+          "sha": "be1cb193bb086f83135704aa49a7e771d22f7f3e",
+          "size": 9501
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/pages/LoginPage.jsx",
+          "sha": "eb6209b521d23f9dadef3ac7d55e3cd59bd03ee2",
+          "size": 9805
+        }
+      ]
+    ],
+    [
+      [
+        {
+          "file": "backend/app/controllers/admin_controller.py",
+          "sha": "80ce72053e0831790308b88705a83cf694596015",
+          "size": 3294
+        },
+        {
+          "file": "backend/app/controllers/checkout_controller.py",
+          "sha": "6a29bacc33d7744fb40595ac062f8fbe2032b83c",
+          "size": 2031
+        }
+      ],
+      [
+        {
+          "file": "frontend/.gitignore",
+          "sha": "63d22871e417a1fe8c2171841b566df36d1984e1",
+          "size": 44
+        },
+        {
+          "file": "frontend/index.html",
+          "sha": "0a05004e79f8d73ad94b4b4ac9664f6f8c474c29",
+          "size": 325
+        },
+        {
+          "file": "frontend/package.json",
+          "sha": "307b7b09c4687490a14acab0c2d08a5a8c937dd4",
+          "size": 463
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/components/Navbar.jsx",
+          "sha": "cc15288bce107c27995d3688bd7556e5e078f21f",
+          "size": 4062
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/pages/ResetPasswordPage.jsx",
+          "sha": "7aec3de04f511070cd95737757edd03ed51c22d0",
+          "size": 2852
+        },
+        {
+          "file": "frontend/src/services/orderService.js",
+          "sha": "c87d0635728d32e3d62f57e419fff1375b04ff67",
+          "size": 917
+        },
+        {
+          "file": "frontend/src/services/productService.js",
+          "sha": "076efa90f7add01efe93160ca6ea04e7fe3dfbe2",
+          "size": 1128
+        }
+      ],
+      [
+        {
+          "file": "backend/app/models/inventory_schemas.py",
+          "sha": "96fdabf74113a99c71f12e97aaa63e65d231c6bb",
+          "size": 5853
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/admin/Customers.jsx",
+          "sha": "4ec7c02a59e424fdc07bbe9859b0080a787d6169",
+          "size": 7317
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/pages/ProductDetails.jsx",
+          "sha": "973cacc7436735ae5548215d5fbf5b901b10e710",
+          "size": 8191
+        }
+      ]
+    ],
+    [
+      [
+        {
+          "file": "backend/app/controllers/inventory_controller.py",
+          "sha": "dda4369e4a278899a55e1e77081ded68bf776166",
+          "size": 2510
+        },
+        {
+          "file": "backend/app/create_admin.py",
+          "sha": "5879b6826eecb04bfcfebeae657509cb799758ce",
+          "size": 2628
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/admin/AdminDashboard.jsx",
+          "sha": "fde1a1e6aee5765774c4d9c518aa34752126896d",
+          "size": 1878
+        },
+        {
+          "file": "frontend/src/admin/api.js",
+          "sha": "3694d006430a99ac5eee4225e7a98d82a24a6935",
+          "size": 1249
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/components/OrderCard.jsx",
+          "sha": "6d0e5651942ed99bee36fada1a50be828adcab4b",
+          "size": 2033
+        },
+        {
+          "file": "frontend/src/components/OrderStatusBadge.jsx",
+          "sha": "d0155af7ba504915de628d8efa4a201571585463",
+          "size": 212
+        },
+        {
+          "file": "frontend/src/components/OrderTrackingTimeline.jsx",
+          "sha": "932e64a9720bbbfd42c05a21c45705e486409830",
+          "size": 1438
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/utils/currency.js",
+          "sha": "f839edd6117bbff44f736a92efa5ce2cd1512988",
+          "size": 273
+        },
+        {
+          "file": "frontend/vite.config.js",
+          "sha": "be430d4720338e29424f763695a472838f32efdb",
+          "size": 294
+        },
+        {
+          "file": "package.json",
+          "sha": "126b472b74a5241c400f33db6278a5c59048fd02",
+          "size": 297
+        }
+      ],
+      [
+        {
+          "file": "backend/app/models/schemas.py",
+          "sha": "b05949df66ee17a086eb62548a2998dfbdd639ed",
+          "size": 5699
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/admin/Overview.jsx",
+          "sha": "88b90ebbacfa22f1bbbb7be3f83e08a386bb975f",
+          "size": 6182
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/pages/Products.jsx",
+          "sha": "bb9034d060e9d4826e5fc7ae59cafea2490cd5b2",
+          "size": 7345
+        }
+      ]
+    ],
+    [
+      [
+        {
+          "file": "backend/app/main.py",
+          "sha": "df8afd83861743d2b8d7a5f75bf81ae47aae8c00",
+          "size": 4032
+        },
+        {
+          "file": "backend/app/middleware/__init__.py",
+          "sha": "ba8ab5a0280b953aa97435ff8946cbcbb2755a27",
+          "size": 2
+        },
+        {
+          "file": "backend/app/models/__init__.py",
+          "sha": "ba8ab5a0280b953aa97435ff8946cbcbb2755a27",
+          "size": 2
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/admin/Charts.jsx",
+          "sha": "46f18b9a16c2edc2d420fcd3da7ad26ccd5365e0",
+          "size": 4875
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/components/PriceSummary.jsx",
+          "sha": "30584a3c46128f6931d183573effe048a0925244",
+          "size": 2047
+        }
+      ],
+      [
+        {
+          "file": "vercel.json",
+          "sha": "f13ba0c3fac2074d58984fcb1e11e98262866df6",
+          "size": 460
+        }
+      ],
+      [
+        {
+          "file": "backend/app/product_seed.py",
+          "sha": "bfc34ff4e5467ecd60a675d2ed4865d2054a5bb4",
+          "size": 18584
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/App.jsx",
+          "sha": "822008fff5b1e078dcf85a72df6c5ac33972c390",
+          "size": 6260
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/pages/ProfilePage.jsx",
+          "sha": "8a0d70d41a64d44ba554d92d544f19cf5dc93db3",
+          "size": 7982
+        }
+      ]
+    ],
+    [
+      [
+        {
+          "file": "backend/app/models/product_model.py",
+          "sha": "979ffb167411345a23178177dbdf0e3a1217aa37",
+          "size": 186
+        },
+        {
+          "file": "backend/app/routes/__init__.py",
+          "sha": "ba8ab5a0280b953aa97435ff8946cbcbb2755a27",
+          "size": 2
+        },
+        {
+          "file": "backend/app/routes/address_routes.py",
+          "sha": "47a93d9e75cd2edc1194cca7a43f5076a3bac44b",
+          "size": 1628
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/admin/common.jsx",
+          "sha": "3ad97561e083e275ee98357bf03e6ed51fadfc3a",
+          "size": 2981
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/components/ProductCard.jsx",
+          "sha": "921867571e3e073976e0f9da45edc88f52f38324",
+          "size": 3855
+        },
+        {
+          "file": "frontend/src/components/SearchBar.jsx",
+          "sha": "4ed5cc96cb84dde827cd5c1b2c606874371d6320",
+          "size": 823
+        }
+      ],
+      [
+        {
+          "file": "backend/app/config/database.py",
+          "sha": "fec81a7eab2cf5c947ec520d597a3633b7e407aa",
+          "size": 10967
+        }
+      ],
+      [
+        {
+          "file": "backend/app/seed.py",
+          "sha": "7dd027aa0cf1582cdd05f843f300291e085c9ac6",
+          "size": 14626
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/components/AddressSelector.jsx",
+          "sha": "3c9d5224114fcd3a2b9354559104cbb86bff1237",
+          "size": 8820
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/styles/Orders.css",
+          "sha": "a93a1d96f8749d4d2c951827e6a9be7323bac534",
+          "size": 7328
+        }
+      ]
+    ],
+    [
+      [
+        {
+          "file": "backend/app/routes/admin_routes.py",
+          "sha": "0f32646e0935a480de4595a0670dd5312afb0e48",
+          "size": 2904
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/admin/Reports.jsx",
+          "sha": "acde5c62f59a2e214b35f25100ab58a63731e9ec",
+          "size": 4027
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/context/AuthContext.jsx",
+          "sha": "56e2ac7b684e8a636d32c16193f197520bb90610",
+          "size": 1724
+        },
+        {
+          "file": "frontend/src/context/CartContext.jsx",
+          "sha": "98d38a8683e8d7730a71b28914ed4113c400bb83",
+          "size": 3172
+        }
+      ],
+      [
+        {
+          "file": "backend/app/controllers/auth_controller.py",
+          "sha": "204803109fe8a164976c010f449117101f80294d",
+          "size": 10232
+        }
+      ],
+      [
+        {
+          "file": "backend/app/services/admin_service.py",
+          "sha": "20e3ce8913f547c2da2db89434e8315c6fc8513d",
+          "size": 11267
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/inventory/inventory.css",
+          "sha": "4566e2287307a4639678771d2276f8dc49e5b121",
+          "size": 30195
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/styles.css",
+          "sha": "a1bff0e420f16745d16bd3e3b16989d289c1b9b4",
+          "size": 14519
+        }
+      ]
+    ],
+    [
+      [
+        {
+          "file": "backend/app/routes/auth_routes.py",
+          "sha": "05956f088696bd8c916d6b117f7c822ded617cdc",
+          "size": 2855
+        },
+        {
+          "file": "backend/app/routes/cart_routes.py",
+          "sha": "0a8204ded02c0fd8c2494240011a3c249327d960",
+          "size": 2180
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/api/client.js",
+          "sha": "3ff2f384c8b37568a030f835090dddff44af0012",
+          "size": 5126
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/inventory/api.js",
+          "sha": "a440259ce45be8d53713276f03e141f8be8dcaab",
+          "size": 1782
+        },
+        {
+          "file": "frontend/src/main.jsx",
+          "sha": "b285c965a477e1bd1987a9724418bc1f624c60c2",
+          "size": 301
+        },
+        {
+          "file": "frontend/src/pages/ForgotPasswordPage.jsx",
+          "sha": "6a6a41e7f69181ee609e9df97d467c4e1ff9254d",
+          "size": 2239
+        }
+      ],
+      [
+        {
+          "file": "backend/app/controllers/cart_controller.py",
+          "sha": "9f02c978ca180e1a3efbea28dbb8c6c5cdc0fe50",
+          "size": 7927
+        }
+      ],
+      [
+        {
+          "file": "backend/app/services/inventory_service.py",
+          "sha": "394b62cbb64f90f610a16e57f6a4be189476b494",
+          "size": 20522
+        }
+      ],
+      [
+        {
+          "file": "frontend/src/pages/AddressesPage.jsx",
+          "sha": "b422c0b76ea638031fbc75ab24dbf2499e10dd10",
+          "size": 11906
+        }
+      ]
+    ]
+  ],
+  "inline": [
+    {
+      "file": "frontend/src/inventory/InventoryDashboard.jsx",
+      "sha": "81fbb2a81b3ed3ebfdd34b9aa8d58d9ada35909c",
+      "size": 46289
+    }
+  ]
+}
