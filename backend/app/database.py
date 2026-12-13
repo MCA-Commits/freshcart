@@ -40,6 +40,10 @@ def init_db() -> None:
     db = get_database()
     db.users.create_index([("email", ASCENDING)], unique=True)
     db.products.create_index([("category", ASCENDING), ("name", ASCENDING)])
+    db.catalogue_products.create_index("sku", unique=True, sparse=True)
+    db.catalogue_products.create_index(
+        [("productName", "text"), ("category", "text")]
+    )
     db.carts.create_index([("userId", ASCENDING)], unique=True)
     db.addresses.create_index([("userId", ASCENDING), ("isDefault", DESCENDING)])
     db.coupons.create_index([("code", ASCENDING)], unique=True)

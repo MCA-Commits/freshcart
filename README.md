@@ -27,15 +27,11 @@ develops an assigned module on an individual Git feature branch.
   -------------------- --------------------------------------
   Frontend             React.js
   Backend              Python FastAPI
-  Database             SQL
+  Database             MongoDB
   API Architecture     REST API
   Version Control      Git
   Repository Hosting   GitHub
   IDE                  Antigravity IDE / Visual Studio Code
-
-> The team allocation guidelines do not identify the specific SQL
-> database engine. Confirm the database product and version with the
-> team.
 
 ## 👥 Team Members and Module Allocation
 
@@ -154,7 +150,7 @@ The application is organized into three logical layers:
     administrative interfaces.
 2.  **Application layer:** Python FastAPI handles application logic and
     REST API requests.
-3.  **Database layer:** SQL stores and manages application data.
+3.  **Database layer:** MongoDB stores and manages application data.
 
 ``` text
 Customer / Administrator
@@ -166,7 +162,7 @@ Customer / Administrator
       FastAPI REST API
           |
           v
-        SQL Database
+        MongoDB
 ```
 
 Modules should reuse existing components and APIs rather than
@@ -305,7 +301,7 @@ Potential future enhancements include:
   Development Approach   Collaborative Modular Development
   Frontend               React.js
   Backend                Python FastAPI
-  Database               SQL
+  Database               MongoDB
   Version Control        Git and GitHub
 
 ## 👥 Team Collaboration

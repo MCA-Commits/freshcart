@@ -457,4 +457,3 @@ def test_cart_isolation_live_price_coupon_revalidation_and_order_cancel(client):
     assert cancellation.status_code == 200
     assert cancellation.json()["orderStatus"] == "Cancelled"
     assert test_db.products.find_one({"_id": products["mango"]["_id"]})["stock"] == 5
-

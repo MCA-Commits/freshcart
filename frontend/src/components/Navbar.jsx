@@ -15,7 +15,7 @@ export default function Navbar() {
         </Link>
 
         <div className="navbar-nav me-auto">
-          <NavLink className="nav-link" to="/">
+          <NavLink className="nav-link" to="/products">
             Catalogue
           </NavLink>
           <NavLink className="nav-link" to="/cart">
