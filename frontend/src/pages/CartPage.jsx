@@ -6,7 +6,7 @@ import PriceSummary from '../components/PriceSummary';
 import CouponBox from '../components/CouponBox';
 
 export default function CartPage() {
-  const { user } = useAuth();
+  const { user, authLoading } = useAuth();
   const {
     cart,
     loading,
@@ -20,6 +20,14 @@ export default function CartPage() {
   const [busyProductId, setBusyProductId] = useState('');
   const [clearing, setClearing] = useState(false);
   const navigate = useNavigate();
+
+  if (authLoading) {
+    return (
+      <div className="container text-center py-5">
+        <div className="spinner-border text-success" role="status" />
+      </div>
+    );
+  }
 
   if (!user) {
     return (

@@ -7,7 +7,7 @@ import AddressSelector from '../components/AddressSelector';
 import PriceSummary from '../components/PriceSummary';
 
 export default function CheckoutPage() {
-  const { user } = useAuth();
+  const { user, authLoading } = useAuth();
   const { refreshCart } = useCart();
   const navigate = useNavigate();
 
@@ -28,6 +28,7 @@ export default function CheckoutPage() {
   );
 
   useEffect(() => {
+    if (authLoading) return;
     if (!user) {
       setLoading(false);
       return;
@@ -47,7 +48,15 @@ export default function CheckoutPage() {
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
-  }, [user]);
+  }, [user, authLoading]);
+
+  if (authLoading) {
+    return (
+      <div className="container text-center py-5">
+        <div className="spinner-border text-success" role="status" />
+      </div>
+    );
+  }
 
   if (!user) {
     return (

@@ -14,7 +14,7 @@ export default function OrderConfirmationPage() {
     setLoading(true);
     integrationApi
       .getOrderById(orderId)
-      .then((res) => setOrder(res.order))
+      .then((res) => setOrder(res.order || res))
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [order, orderId]);

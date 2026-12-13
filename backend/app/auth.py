@@ -3,6 +3,7 @@ import hmac
 import secrets
 from datetime import datetime, timedelta, timezone
 
+import bcrypt
 import jwt
 from bson import ObjectId
 from fastapi import Depends, HTTPException, status
@@ -24,6 +25,13 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, stored_hash: str) -> bool:
+    if not stored_hash:
+        return False
+    if stored_hash.startswith(("$2a$", "$2b$", "$2y$")):
+        try:
+            return bcrypt.checkpw(password.encode("utf-8"), stored_hash.encode("utf-8"))
+        except ValueError:
+            return False
     try:
         salt, expected_hex = stored_hash.split("$", 1)
     except ValueError:
@@ -58,8 +66,8 @@ def get_current_user(
             get_settings().jwt_secret,
             algorithms=["HS256"],
         )
-        user_id = payload.get("sub")
-        if not ObjectId.is_valid(user_id):
+        user_id = payload.get("sub") or payload.get("id")
+        if not user_id or not ObjectId.is_valid(str(user_id)):
             raise ValueError("Invalid user ID")
     except (jwt.PyJWTError, TypeError, ValueError):
         raise HTTPException(

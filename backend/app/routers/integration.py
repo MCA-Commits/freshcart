@@ -58,9 +58,8 @@ def register(payload: RegisterRequest, db: Database = Depends(get_db)):
 @router.post("/auth/login")
 def login(payload: LoginRequest, db: Database = Depends(get_db)):
     user = db.users.find_one({"email": payload.email.strip().lower()})
-    if not user or not verify_password(
-        payload.password, user.get("password_hash", "")
-    ):
+    stored_hash = (user or {}).get("password_hash") or (user or {}).get("passwordHash") or ""
+    if not user or not verify_password(payload.password, stored_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password.")
     return {
         "success": True,
@@ -71,6 +70,11 @@ def login(payload: LoginRequest, db: Database = Depends(get_db)):
 
 @router.get("/auth/me")
 def get_me(current_user: dict = Depends(get_current_user)):
+    return {"success": True, "user": _public_user(current_user)}
+
+
+@router.get("/users/me")
+def get_user_me(current_user: dict = Depends(get_current_user)):
     return {"success": True, "user": _public_user(current_user)}
 
 
@@ -88,6 +92,7 @@ def list_products(
         term = re.escape(q.strip())
         filters["$or"] = [
             {"name": {"$regex": term, "$options": "i"}},
+            {"productName": {"$regex": term, "$options": "i"}},
             {"description": {"$regex": term, "$options": "i"}},
             {"category": {"$regex": term, "$options": "i"}},
         ]

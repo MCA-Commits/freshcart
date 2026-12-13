@@ -458,3 +458,53 @@ def test_cart_isolation_live_price_coupon_revalidation_and_order_cancel(client):
     assert cancellation.json()["orderStatus"] == "Cancelled"
     assert test_db.products.find_one({"_id": products["mango"]["_id"]})["stock"] == 5
 
+
+def test_catalogue_products_checkout_and_cancel_stock_sync(client):
+    _, token = create_customer_and_token(client, "cat@freshcart.test", "Catalogue Buyer")
+    headers = auth(token)
+
+    cat_prod = {
+        "sku": "FC-CAT-001",
+        "productName": "Kashmiri Apples",
+        "category": "Fruits",
+        "description": "Crisp Kashmiri apples.",
+        "price": 220.0,
+        "stock": 6,
+        "unit": "1 kg",
+        "image": "/img/apples.png",
+        "isActive": True,
+    }
+    cat_oid = test_db.catalogue_products.insert_one(cat_prod).inserted_id
+    cat_id = str(cat_oid)
+
+    added = client.post(
+        "/api/cart/items",
+        headers=headers,
+        json={"productId": cat_id, "quantity": 2},
+    )
+    assert added.status_code == 200
+    assert added.json()["cart"]["items"][0]["name"] == "Kashmiri Apples"
+    assert added.json()["cart"]["pricing"]["subtotal"] == 440.0
+
+    address_id = create_address(client, headers, "Catalogue Buyer")
+    order_res = client.post(
+        "/api/checkout/place-order",
+        headers=headers,
+        json={
+            "addressId": address_id,
+            "paymentMethod": "COD",
+            "idempotencyKey": "cat-order-1",
+        },
+    )
+    assert order_res.status_code == 201
+    assert test_db.catalogue_products.find_one({"_id": cat_oid})["stock"] == 4
+
+    order_id = order_res.json()["order"]["id"]
+    cancel_res = client.patch(
+        f"/api/orders/{order_id}/cancel",
+        headers=headers,
+        json={"reason": "Testing stock restore"},
+    )
+    assert cancel_res.status_code == 200
+    assert test_db.catalogue_products.find_one({"_id": cat_oid})["stock"] == 6
+

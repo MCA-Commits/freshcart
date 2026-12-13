@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
+import { useAuth } from "../context/AuthContext";
+import { useCart } from "../context/CartContext";
 import productService from "../services/productService";
 import formatPrice from "../utils/currency";
 import "../styles.css";
@@ -9,10 +11,16 @@ const placeholderImage = "https://placehold.co/1000x800/f0f5ef/55715d?text=Fresh
 
 function ProductDetails() {
   const { id } = useParams();
+  const { user } = useAuth();
+  const { addToCart } = useCart();
+  const navigate = useNavigate();
+
   const [product, setProduct] = useState(null);
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [cartError, setCartError] = useState("");
+  const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
   const [demoMode, setDemoMode] = useState(false);
 
@@ -22,6 +30,7 @@ function ProductDetails() {
     async function loadProduct() {
       setLoading(true);
       setError("");
+      setCartError("");
       setAdded(false);
 
       try {
@@ -72,6 +81,34 @@ function ProductDetails() {
   today.setHours(0, 0, 0, 0);
   const expired = product.expiryDate && new Date(product.expiryDate) < today;
   const inStock = product.isAvailable ?? (product.stock > 0 && !expired);
+  const productId = product._id || product.id;
+
+  const handleAddToCart = async () => {
+    setCartError("");
+    if (!user) {
+      navigate("/login", {
+        state: {
+          from: `/products/${productId}`,
+          pendingCartItem: {
+            productId,
+            name: product.productName,
+            quantity: 1,
+          },
+        },
+      });
+      return;
+    }
+
+    setAdding(true);
+    try {
+      await addToCart(productId, 1);
+      setAdded(true);
+    } catch (err) {
+      setCartError(err.message);
+    } finally {
+      setAdding(false);
+    }
+  };
 
   return (
     <div className="container product-detail-container catalogue-module">
@@ -130,16 +167,23 @@ function ProductDetails() {
               </p>
             )}
           </div>
-          <button
-            type="button"
-            className="btn btn-success btn-lg rounded-pill detail-cart-button"
-            disabled={!inStock}
-            onClick={() => setAdded(true)}
-          >
-            {added ? "Added to Cart ✓" : "Add to Cart"}
-          </button>
-          <p className="cart-note">Cart preview only — checkout is not enabled in this module.</p>
-          <div className="detail-perks">
+          {cartError && <div className="alert alert-danger py-2 small">{cartError}</div>}
+          <div className="d-flex flex-wrap gap-2 align-items-center">
+            <button
+              type="button"
+              className="btn btn-success btn-lg rounded-pill detail-cart-button"
+              disabled={!inStock || adding}
+              onClick={handleAddToCart}
+            >
+              {adding ? "Adding..." : added ? "Added to Cart ✓" : "Add to Cart"}
+            </button>
+            {added && (
+              <Link to="/cart" className="btn btn-outline-success btn-lg rounded-pill">
+                View Cart →
+              </Link>
+            )}
+          </div>
+          <div className="detail-perks mt-3">
             <span><span aria-hidden="true">🌱</span> Carefully selected</span>
             <span><span aria-hidden="true">🚚</span> Fresh to your door</span>
           </div>

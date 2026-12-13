@@ -1,7 +1,7 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
 
 export function getAuthToken() {
-  return localStorage.getItem('freshcart_token') || '';
+  return localStorage.getItem('freshcart_token') || localStorage.getItem('fc_token') || '';
 }
 
 export function setAuthToken(token) {
@@ -9,6 +9,7 @@ export function setAuthToken(token) {
     localStorage.setItem('freshcart_token', token);
   } else {
     localStorage.removeItem('freshcart_token');
+    localStorage.removeItem('fc_token');
   }
 }
 
@@ -20,14 +21,30 @@ export async function apiRequest(path, options = {}) {
     ...(options.headers || {})
   };
 
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers
+    });
+  } catch {
+    throw new Error('Cannot reach backend server. Make sure FastAPI is running on port 8000.');
+  }
 
-  const data = await response.json().catch(() => ({}));
+  const rawText = await response.text().catch(() => '');
+  let data = {};
+  try {
+    data = rawText ? JSON.parse(rawText) : {};
+  } catch {
+    data = {};
+  }
+
   if (!response.ok) {
-    const error = new Error(data.message || 'Request failed');
+    const fallbackMessage =
+      response.status >= 500 && !data.message
+        ? 'Backend server unavailable or returned an error (ensure FastAPI is running on port 8000).'
+        : 'Request failed';
+    const error = new Error(data.message || fallbackMessage);
     error.status = response.status;
     error.details = data.details || null;
     throw error;

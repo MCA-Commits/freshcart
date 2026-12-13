@@ -6,7 +6,7 @@ from pymongo import ReturnDocument
 from pymongo.database import Database
 
 from ..auth import get_current_user
-from ..database import get_db, parse_object_id
+from ..database import get_db, parse_object_id, restore_product_stock
 from ..schemas import CancelOrderRequest, UpdateOrderStatusRequest
 from ..services.order_service import (
     ORDER_STATUSES,
@@ -165,10 +165,7 @@ def cancel_order(
     if not updated:
         raise HTTPException(status_code=409, detail="This order can no longer be cancelled.")
     for product in updated.get("products", []):
-        db.products.update_one(
-            {"_id": product["productId"]},
-            {"$inc": {"stock": product["quantity"]}},
-        )
+        restore_product_stock(db, product["productId"], product["quantity"])
     return format_order(updated)
 
 

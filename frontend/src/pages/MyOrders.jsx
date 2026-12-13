@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import CancelOrderModal from "../components/CancelOrderModal";
 import OrderCard from "../components/OrderCard";
+import { useAuth } from "../context/AuthContext";
 import { orderService } from "../services/orderService";
 
 const filters = ["All Orders", "Pending", "Confirmed", "Packed", "Out for Delivery", "Delivered", "Cancelled"];
 
 export default function MyOrders() {
+  const { user, authLoading } = useAuth();
   const [orders, setOrders] = useState([]);
   const [filter, setFilter] = useState("All Orders");
   const [search, setSearch] = useState("");
@@ -15,6 +18,10 @@ export default function MyOrders() {
   const [success, setSuccess] = useState("");
 
   async function load() {
+    if (!user) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError("");
     try {
@@ -31,7 +38,25 @@ export default function MyOrders() {
     }
   }
 
-  useEffect(() => { load(); }, [filter]);
+  useEffect(() => {
+    if (!authLoading) {
+      load();
+    }
+  }, [filter, user, authLoading]);
+
+  if (authLoading) {
+    return <div className="loading-state">Loading orders...</div>;
+  }
+
+  if (!user) {
+    return (
+      <div className="container">
+        <div className="alert alert-info">
+          Please <Link to="/login">sign in</Link> to view your orders.
+        </div>
+      </div>
+    );
+  }
 
   async function cancelOrder(reason) {
     await orderService.cancelOrder(selected._id, reason);

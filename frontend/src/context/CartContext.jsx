@@ -47,7 +47,7 @@ export function CartProvider({ children }) {
     });
   }, [refreshCart]);
 
-  const clearFeedback = () => setFeedback({ type: '', message: '' });
+  const clearFeedback = useCallback(() => setFeedback({ type: '', message: '' }), []);
 
   const addToCart = async (productId, quantity = 1) => {
     const data = await cartApi.addItem(productId, quantity);

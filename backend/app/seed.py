@@ -21,6 +21,11 @@ def seed_database(db: Database | None = None) -> None:
         }).inserted_id
     else:
         customer_id = customer["_id"]
+        if not customer.get("password_hash"):
+            db.users.update_one(
+                {"_id": customer_id},
+                {"$set": {"password_hash": hash_password("Password123!")}},
+            )
 
     if db.products.count_documents({}) == 0:
         db.products.insert_many([

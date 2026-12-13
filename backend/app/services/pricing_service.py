@@ -7,6 +7,7 @@ from pymongo.database import Database
 from pymongo import ReturnDocument
 
 from ..config import get_settings
+from ..database import find_products_by_ids
 
 
 def round_currency(value: float) -> float:
@@ -95,10 +96,7 @@ def sync_and_format_cart(db: Database, cart: dict, user_id: ObjectId) -> dict:
     settings = get_settings()
     items = cart.get("items", [])
     product_ids = [item["productId"] for item in items]
-    live_products = {
-        product["_id"]: product
-        for product in db.products.find({"_id": {"$in": product_ids}})
-    } if product_ids else {}
+    live_products = find_products_by_ids(db, product_ids)
 
     subtotal = 0.0
     item_count = 0
@@ -110,7 +108,11 @@ def sync_and_format_cart(db: Database, cart: dict, user_id: ObjectId) -> dict:
         current_price = round_currency(
             live.get("price", item.get("price", 0.0)) if live else item.get("price", 0.0)
         )
-        current_name = live.get("name", item.get("name", "Unavailable product")) if live else item.get("name", "Unavailable product")
+        current_name = (
+            (live.get("name") or live.get("productName") or item.get("name", "Unavailable product"))
+            if live
+            else item.get("name", "Unavailable product")
+        )
         current_image = live.get("image", item.get("image", "")) if live else item.get("image", "")
         current_unit = live.get("unit", item.get("unit", "1 unit")) if live else item.get("unit", "1 unit")
         available_stock = live.get("stock", 0) if live else 0

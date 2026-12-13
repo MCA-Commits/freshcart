@@ -2,7 +2,7 @@ from collections.abc import Iterator
 
 from bson import ObjectId
 from fastapi import Depends, HTTPException
-from pymongo import ASCENDING, DESCENDING, MongoClient
+from pymongo import ASCENDING, DESCENDING, MongoClient, ReturnDocument
 from pymongo.database import Database
 
 from .config import get_settings
@@ -53,3 +53,51 @@ def init_db() -> None:
         unique=True,
         partialFilterExpression={"idempotencyKey": {"$type": "string"}},
     )
+
+
+def find_product_by_id(db: Database, product_id: ObjectId) -> dict | None:
+    product = db.products.find_one({"_id": product_id})
+    if product is not None:
+        return product
+    return db.catalogue_products.find_one({"_id": product_id})
+
+
+def find_products_by_ids(db: Database, product_ids: list[ObjectId]) -> dict[ObjectId, dict]:
+    if not product_ids:
+        return {}
+    result = {p["_id"]: p for p in db.products.find({"_id": {"$in": product_ids}})}
+    missing = [pid for pid in product_ids if pid not in result]
+    if missing:
+        for p in db.catalogue_products.find({"_id": {"$in": missing}}):
+            result[p["_id"]] = p
+    return result
+
+
+def decrement_product_stock(db: Database, product_id: ObjectId, quantity: int) -> dict | None:
+    available_filter = {
+        "$or": [
+            {"isAvailable": True},
+            {"isAvailable": {"$exists": False}, "available": True},
+            {"isAvailable": {"$exists": False}, "available": {"$exists": False}},
+        ]
+    }
+    query = {
+        "_id": product_id,
+        "stock": {"$gte": quantity},
+        "isActive": {"$ne": False},
+        **available_filter,
+    }
+    updated = db.products.find_one_and_update(
+        query, {"$inc": {"stock": -quantity}}, return_document=ReturnDocument.AFTER
+    )
+    if updated is not None:
+        return updated
+    return db.catalogue_products.find_one_and_update(
+        query, {"$inc": {"stock": -quantity}}, return_document=ReturnDocument.AFTER
+    )
+
+
+def restore_product_stock(db: Database, product_id: ObjectId, quantity: int) -> None:
+    res = db.products.update_one({"_id": product_id}, {"$inc": {"stock": quantity}})
+    if res.matched_count == 0:
+        db.catalogue_products.update_one({"_id": product_id}, {"$inc": {"stock": quantity}})

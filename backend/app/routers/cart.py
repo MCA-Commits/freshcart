@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pymongo.database import Database
 
 from ..auth import get_current_user
-from ..database import get_db, parse_object_id
+from ..database import find_product_by_id, get_db, parse_object_id
 from ..schemas import AddCartItemRequest, ApplyCouponRequest, UpdateCartQuantityRequest
 from ..services.pricing_service import (
     get_or_create_cart,
@@ -39,13 +39,14 @@ def add_to_cart(
     db: Database = Depends(get_db),
 ):
     product_id = parse_object_id(payload.productId, "product ID")
-    product = db.products.find_one({"_id": product_id})
+    product = find_product_by_id(db, product_id)
     if not product:
         raise HTTPException(status_code=404, detail="Product not found.")
+    prod_name = product.get("name") or product.get("productName") or "Product"
     if not _is_available(product) or product.get("stock", 0) <= 0:
         raise HTTPException(
             status_code=400,
-            detail=f"{product.get('name', 'Product')} is currently out of stock or unavailable.",
+            detail=f"{prod_name} is currently out of stock or unavailable.",
         )
 
     cart = get_or_create_cart(db, current_user["_id"])
@@ -55,7 +56,7 @@ def add_to_cart(
     if next_quantity > product["stock"]:
         raise HTTPException(
             status_code=400,
-            detail=f"Cannot add {payload.quantity} more. Only {product['stock']} unit(s) of {product['name']} available in stock.",
+            detail=f"Cannot add {payload.quantity} more. Only {product['stock']} unit(s) of {prod_name} available in stock.",
         )
     if existing:
         existing["quantity"] = next_quantity
@@ -63,7 +64,7 @@ def add_to_cart(
         items.append({
             "productId": product_id,
             "quantity": payload.quantity,
-            "name": product.get("name", "Product"),
+            "name": prod_name,
             "price": float(product.get("price", 0)),
             "image": product.get("image", ""),
             "unit": product.get("unit", "1 unit"),
@@ -75,7 +76,7 @@ def add_to_cart(
     cart["items"] = items
     return {
         "success": True,
-        "message": f"{product.get('name', 'Product')} added to cart.",
+        "message": f"{prod_name} added to cart.",
         "cart": sync_and_format_cart(db, cart, current_user["_id"]),
     }
 
@@ -99,17 +100,18 @@ def update_cart_item_quantity(
     )
     if not item:
         raise HTTPException(status_code=404, detail="Product not found in your cart.")
-    product = db.products.find_one({"_id": parsed_product_id})
+    product = find_product_by_id(db, parsed_product_id)
     if not product or not _is_available(product):
         raise HTTPException(status_code=400, detail="This product is no longer available.")
+    prod_name = product.get("name") or product.get("productName") or "Product"
     if product.get("stock", 0) <= 0:
         raise HTTPException(
-            status_code=400, detail=f"{product['name']} is currently out of stock."
+            status_code=400, detail=f"{prod_name} is currently out of stock."
         )
     if payload.quantity > product["stock"]:
         raise HTTPException(
             status_code=400,
-            detail=f"Only {product['stock']} unit(s) of {product['name']} available in stock.",
+            detail=f"Only {product['stock']} unit(s) of {prod_name} available in stock.",
         )
 
     item["quantity"] = payload.quantity

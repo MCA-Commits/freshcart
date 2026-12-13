@@ -8,7 +8,12 @@ from pymongo import ReturnDocument
 from pymongo.database import Database
 from pymongo.errors import DuplicateKeyError
 
-from ..database import parse_object_id
+from ..database import (
+    decrement_product_stock,
+    find_product_by_id,
+    parse_object_id,
+    restore_product_stock,
+)
 from .pricing_service import (
     calculate_delivery_charge,
     round_currency,
@@ -206,7 +211,7 @@ def create_order_from_checkout(
     unavailable_items = []
     subtotal = 0.0
     for cart_item in cart["items"]:
-        product = db.products.find_one({"_id": cart_item["productId"]})
+        product = find_product_by_id(db, cart_item["productId"])
         available = bool(
             product
             and product.get("isAvailable", product.get("available", True))
@@ -232,7 +237,7 @@ def create_order_from_checkout(
         subtotal = round_currency(subtotal + line_total)
         order_products.append({
             "productId": product["_id"],
-            "productName": product["name"],
+            "productName": product.get("name") or product.get("productName") or "Product",
             "productImage": product.get("image", ""),
             "quantity": cart_item["quantity"],
             "price": price,
@@ -267,22 +272,7 @@ def create_order_from_checkout(
 
     try:
         for product in order_products:
-            available_filter = {
-                "$or": [
-                    {"isAvailable": True},
-                    {"isAvailable": {"$exists": False}, "available": True},
-                    {"isAvailable": {"$exists": False}, "available": {"$exists": False}},
-                ]
-            }
-            updated = db.products.find_one_and_update(
-                {
-                    "_id": product["productId"],
-                    "stock": {"$gte": product["quantity"]},
-                    **available_filter,
-                },
-                {"$inc": {"stock": -product["quantity"]}},
-                return_document=ReturnDocument.AFTER,
-            )
+            updated = decrement_product_stock(db, product["productId"], product["quantity"])
             if not updated:
                 raise CheckoutError(
                     f"{product['productName']} does not have enough stock to complete checkout.",
@@ -351,7 +341,7 @@ def create_order_from_checkout(
         if order_document and order_document.get("_id"):
             db.orders.delete_one({"_id": order_document["_id"]})
         for product_id, quantity in reversed(reserved_ids):
-            db.products.update_one({"_id": product_id}, {"$inc": {"stock": quantity}})
+            restore_product_stock(db, product_id, quantity)
         if normalized_key:
             duplicate = db.orders.find_one(
                 {"userId": user_id, "idempotencyKey": normalized_key}
@@ -363,7 +353,7 @@ def create_order_from_checkout(
         if order_document and order_document.get("_id"):
             db.orders.delete_one({"_id": order_document["_id"]})
         for product_id, quantity in reversed(reserved_ids):
-            db.products.update_one({"_id": product_id}, {"$inc": {"stock": quantity}})
+            restore_product_stock(db, product_id, quantity)
         if coupon_usage_updated and coupon:
             db.coupons.update_one(
                 {"_id": coupon["_id"]}, {"$inc": {"usedCount": -1}}
